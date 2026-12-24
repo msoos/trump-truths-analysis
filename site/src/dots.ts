@@ -12,6 +12,8 @@ interface Plot {
   yTicks: Tick[];
   /** Fills the box from edge to edge, with larger dots */
   strip?: boolean;
+  /** Larger dots, for a chart with few of them */
+  large?: boolean;
   /** Written below the dots, starting under this one */
   note?: { under: number; text: string };
   xTitle?: string;
@@ -27,7 +29,7 @@ interface Plot {
 const FONT = "system-ui, -apple-system, 'Segoe UI', sans-serif";
 const REACH = 14;
 
-export function dotPlot(id: string, { points, xTicks, yTicks, strip, note, xTitle, yTitle, left = 44, asides, tip, open }: Plot) {
+export function dotPlot(id: string, { points, xTicks, yTicks, strip, large, note, xTitle, yTitle, left = 44, asides, tip, open }: Plot) {
   const top = strip ? 3 : 8, bottom = strip ? 19 : xTitle ? 44 : 24;
   const box = el(id);
   const canvas = document.createElement("canvas");
@@ -114,7 +116,7 @@ export function dotPlot(id: string, { points, xTicks, yTicks, strip, note, xTitl
     };
     c.fillStyle = t.ink2;
     c.globalAlpha = 0.45;
-    plot(points.keys(), strip ? 1.8 : narrow ? 1 : 1.5);
+    plot(points.keys(), strip ? 1.8 : large ? (narrow ? 1.6 : 2.3) : narrow ? 1 : 1.5);
     c.fill();
     c.globalAlpha = 1;
     for (const g of groups) {

@@ -396,6 +396,7 @@ function showPeople(people: Person[], all: Post[], firstMonth: string) {
     yTicks: people.map((p, i) => ({ at: row(i), label: p.label })),
     asides: people.map((p) => `“${p.quote}”`),
     left: 78,
+    large: true,
     tip: (i) => {
       const text = make("p", {}, "Loading…");
       loadText(dots[i].post).then((s) => text.replaceWith(excerpt(s, dots[i].person.label)), () => { text.textContent = "The post could not be loaded."; });
