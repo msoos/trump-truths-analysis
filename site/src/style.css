@@ -36,10 +36,29 @@ h2 { margin: 48px 0 12px; font-size: 22px; }
 h3 { margin: 0; font-size: 16px; }
 .sub { margin: 0; color: var(--ink-2); font-size: 14px; }
 header .sub { margin-top: 6px; font-size: 16px; }
-.grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; align-items: start; }
+.grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 40px 48px; align-items: start; }
 .wide { grid-column: 1 / -1; }
-.card { min-width: 0; background: var(--surface); border: 1px solid var(--grid); border-radius: 8px; padding: 16px; }
+.card { min-width: 0; }
 .chart { height: 280px; margin-top: 8px; }
+.heatmap { height: 360px; }
+.summary { max-width: 62ch; margin: 20px 0 0; font-size: 20px; }
+.sparks { margin-top: 8px; font-size: 14px; }
+.spark-row { display: grid; grid-template-columns: 84px 36px minmax(0, 1fr) 104px; gap: 12px; align-items: center; width: 100%; padding: 2px 0; border: 0; background: none; text-align: left; font-variant-numeric: tabular-nums; }
+.spark-row > :nth-child(2) { text-align: right; }
+.spark-row small { color: var(--ink-2); font-size: 12px; }
+.spark-row svg { width: 100%; height: 24px; overflow: visible; }
+.spark-row path { fill: none; stroke: var(--ink-2); stroke-width: 1.25; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
+.spark-row .dot { stroke: var(--accent); stroke-width: 5; stroke-linecap: round; }
+.spark-row .span { display: flex; justify-content: space-between; }
+button.spark-row:hover > :first-child { text-decoration: underline; }
+.spark-row[aria-pressed="true"] { font-weight: 700; }
+.spark-row[aria-pressed="true"] .line { stroke: var(--ink); stroke-width: 2; }
+.lengths { width: 100%; max-width: 720px; margin-top: 12px; border-collapse: collapse; font-size: 14px; font-variant-numeric: tabular-nums; }
+.lengths th { color: var(--ink-2); font-weight: 400; text-align: left; }
+.lengths th, .lengths td { padding: 3px 0; white-space: nowrap; }
+.lengths :is(th, td):nth-child(2) { width: 55%; }
+.lengths :is(th, td):nth-child(n + 3) { text-align: right; }
+.lengths i { display: inline-block; height: 10px; margin-right: 8px; background: var(--axis); }
 .controls { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 16px; margin-bottom: 12px; font-size: 14px; }
 .card .controls { margin: 12px 0 0; }
 .switch { display: flex; margin: 0; padding: 0; border: 1px solid var(--axis); border-radius: 6px; overflow: hidden; }
@@ -51,8 +70,6 @@ input[type="search"] { font: inherit; padding: 6px 10px; width: 220px; color: va
 #error { padding: 12px 16px; border: 1px solid var(--axis); border-radius: 8px; background: var(--surface); }
 button { font: inherit; color: inherit; cursor: pointer; }
 a { color: inherit; }
-.tiles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; margin: 24px 0 16px; }
-.tiles strong { display: block; font-size: 24px; line-height: 1.25; }
 .about { margin-top: 48px; font-size: 14px; }
 .about p { margin: 0 0 8px; }
 .about summary { cursor: pointer; font-weight: 600; }
@@ -69,12 +86,11 @@ a { color: inherit; }
 .compare { display: flex; gap: 8px; }
 .compare input { width: 170px !important; }
 .plain { padding: 6px 12px; border: 1px solid var(--axis); border-radius: 6px; background: var(--surface); }
-.post { margin: 12px 0 0; padding: 0 0 12px; border-bottom: 1px solid var(--grid); font-size: 14px; overflow-wrap: anywhere; }
-.post:last-child { border: 0; padding: 0; }
+.post { margin: 16px 0 0; font-size: 14px; overflow-wrap: anywhere; }
 .post p { margin: 0 0 4px; }
 .post mark { background: none; color: inherit; font-weight: 700; text-decoration: underline 2px var(--accent); text-underline-offset: 3px; }
 .months { margin: 8px 0 0; font-size: 14px; }
-.months div { display: flex; gap: 12px; padding: 6px 0; border-bottom: 1px solid var(--grid); }
+.months div { display: flex; gap: 12px; padding: 3px 0; }
 .months dt { flex: 0 0 72px; color: var(--ink-2); }
 .months dd { margin: 0; display: flex; flex-wrap: wrap; gap: 2px 12px; }
 .months button { margin: 0 -5px; padding: 0 5px; border: 0; border-radius: 4px; background: none; }
@@ -83,13 +99,12 @@ a { color: inherit; }
 footer.sub { margin-top: 16px; max-width: 75ch; }
 footer p { margin: 0 0 8px; }
 .visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
-.detail { display: grid; gap: 16px; min-width: 0; }
+.detail { display: grid; gap: 40px; min-width: 0; }
 /* The stretched wrapper ends the sticky area with the left column. */
 .side { align-self: stretch; min-width: 0; }
 .sticky { position: sticky; top: 16px; }
 @media (max-width: 760px) {
   .grid { grid-template-columns: minmax(0, 1fr); }
-  .tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   /* Mixes the two columns, so that every list has something that reacts to a tap right above it. */
   .explore .detail, .explore .side { display: contents; }
   .trend-card { order: 1; }
@@ -98,5 +113,7 @@ footer p { margin: 0 0 8px; }
   .ranking-card { order: 4; }
   .examples-card { order: 5; }
   .months-card { order: 6; }
+  .spark-row { grid-template-columns: 84px 36px minmax(0, 1fr) 36px; }
+  .spark-row small { display: none; }
   .trend-card .chart, .hours-card .chart { height: 200px; }
 }

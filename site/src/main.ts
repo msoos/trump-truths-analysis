@@ -1,4 +1,4 @@
-import { columns, el, endLabels, fmt, heatmap, lines, rankedBars, ratioBars } from "./charts";
+import { columns, el, endLabels, fmt, heatmap, lines, rankedBars, ratioBars, sparkline } from "./charts";
 import { load, type Insights, type Post, type Stats, type Term, type Timing, type Words } from "./data";
 
 const TOP = 10;
@@ -17,8 +17,8 @@ const percent = (n: number, total: number, digits = 1) => `${fmt((100 * n) / tot
 const times = (n: number) => `${fmt(n, 2)}×`;
 const hourRange = (h: number) => `${HOURS[h]} to ${HOURS[(h + 1) % 24]}`;
 const blockName = (h: number, hours: number) => ((h + hours) % 12 ? `${h % 12 || 12}–${HOURS[h + hours]}` : `${HOURS[h]}–12`);
-const monthName = (m: string, month: "short" | "long" = "short") =>
-  new Date(`${m}-15T00:00:00Z`).toLocaleDateString("en-US", { month, year: "numeric", timeZone: "UTC" });
+const monthName = (m: string) =>
+  new Date(`${m}-15T00:00:00Z`).toLocaleDateString("en-US", { month: "short", year: "numeric", timeZone: "UTC" });
 const dayName = (iso: string) =>
   new Date(iso).toLocaleDateString("en-US", { day: "numeric", month: "long", year: "numeric", timeZone: "America/New_York" });
 const checked = (name: string) => document.querySelector<HTMLInputElement>(`input[name="${name}"]:checked`)!.value;
@@ -53,30 +53,22 @@ function weekdayTitle(byDay: number[]): string {
   return busy ? `${highDay} is his busiest day` : "He posts about equally on all days";
 }
 
-/** Names every hour within 5% of the busiest, as ties are common. */
-function busiestHoursTitle(grid: number[][]): string {
-  const max = Math.max(...grid.flat());
-  const peaks = grid.flatMap((row, d) => row.flatMap((n, h) => (n >= 0.95 * max ? [`${DAYS[d]} ${HOURS[h]}`] : [])));
-  return peaks.length === 1 ? `His busiest hour of the week is ${peaks[0]}`
-    : `His busiest hours of the week: ${peaks.slice(0, -1).join(", ")} and ${peaks[peaks.length - 1]}`;
-}
-
-const peakHours = (byHour: number[]) => [argMax(byHour.slice(0, 12)), 12 + argMax(byHour.slice(12))];
+/** The busiest morning and afternoon hours, each only if it clearly stands out. */
+const peakHours = (byHour: number[]) => [0, 12].flatMap((from) => {
+  const half = byHour.slice(from, from + 12);
+  const [high, next] = [...half].sort((a, b) => b - a);
+  return high > 1.05 * next ? [from + half.indexOf(high)] : [];
+});
+const peakNames = (byHour: number[]) => peakHours(byHour).map((h) => HOURS[h]).join(" and ");
 const hourTotals = (t: Timing) => HOURS.map((_, h) => sum(t.weekday_hour.map((d) => d[h])));
 const rangeName = (b: { from: number; to: number | null }) =>
   b.to === null ? `${fmt(b.from)}+` : b.from === 1 ? `Under ${b.to + 1}` : `${fmt(b.from)}–${fmt(b.to)}`;
 
 function showSummary(words: Words, stats: Stats, { source, capitals }: Insights) {
   const days = (Date.parse(words.source.to) - Date.parse(words.source.from)) / 86_400_000;
-  const [am, pm] = peakHours(hourTotals(stats.timing.own));
-  const facts = [
-    [`${fmt(words.source.truths / days, 1)} a day`, `${fmt(words.source.truths)} original posts since the inauguration. With reposts and everything else, about ${fmt(stats.timing.all.truths / days)} a day`],
-    [`${HOURS[am]} and ${HOURS[pm]}`, "his busiest hours, Washington time"],
-    [`1 in ${fmt(1 / capitals.share)} words`, "is in ALL CAPS, not counting acronyms"],
-    [`${fmt(stats.length.median)} characters`, `is his typical (median) post; the longest has ${fmt(stats.length.max)}`],
-  ];
-  el("tiles").replaceChildren(...facts.map(([value, label]) =>
-    make("div", { className: "card" }, make("strong", {}, value), make("span", { className: "sub" }, label))));
+  const peaks = peakNames(hourTotals(stats.timing.own));
+  el("summary").textContent = `He writes ${fmt(words.source.truths / days, 1)} original posts a day (about ${fmt(stats.timing.all.truths / days)} with reposts and everything else), `
+    + `typically ${fmt(stats.length.median)} characters long${peaks && `, most often around ${peaks} Washington time`}, with 1 word in ${fmt(1 / capitals.share)} in ALL CAPS.`;
 
   el("updated").textContent = `Last updated ${dayName(source.updated)}.`;
   el("steps").replaceChildren(...source.steps.map((s) => make("tr", {}, make("td", {}, s.label), make("td", {}, fmt(s.truths)))));
@@ -203,17 +195,33 @@ function showWords(data: Words, insights: Insights, posts: Promise<Post[]>) {
     termBars("ranking", top);
   }
 
-  function termBars(id: string, list: Term[], trends?: number[][]) {
+  function sparks() {
+    const focused = el("interesting").contains(document.activeElement);
+    el("interesting").replaceChildren(
+      make("div", { className: "spark-row sub" }, make("span", {}, "Word"), make("span", {}, "Uses"),
+        make("span", { className: "span" }, make("span", {}, months[0]), make("span", {}, months[months.length - 1])), make("span", {}, "Peak")),
+      ...interesting.map((t) => {
+        const rates = months.map((_, i) => rate(t, i));
+        const peak = argMax(rates);
+        return make("button", { type: "button", className: "spark-row", ariaPressed: String(t === compared[active].term),
+          title: `${months[peak]}: used ${fmt(t.monthly[peak])} times`, onclick: () => { select(t); update(); } },
+          make("span", {}, t.label), make("span", {}, fmt(t.count)), sparkline(rates, peak),
+          make("span", {}, fmt(rates[peak], 1), make("small", {}, ` ${months[peak]}`)));
+      }));
+    if (focused) el("interesting").querySelector<HTMLElement>('[aria-pressed="true"]')?.focus();
+  }
+
+  function termBars(id: string, list: Term[]) {
     rankedBars(id, list.map((t) => ({
       label: t.label, value: t.count, tip: [`${fmt(t.count)} uses`, `“${t.label}”, in ${fmt(t.truths)} posts`],
-    })), { trends, selected: list.indexOf(compared[active].term), onSelect: (i) => { select(list[i]); update(); } });
+    })), { selected: list.indexOf(compared[active].term), onSelect: (i) => { select(list[i]); update(); } });
   }
 
   function update() {
     chips();
     detail();
     ranking();
-    termBars("interesting", interesting, interesting.map((t) => months.map((_, i) => rate(t, i))));
+    sparks();
     for (const { term, button } of monthButtons) button.classList.toggle("active", term === compared[active].term);
     setParam("terms", atStart() ? null : compared.map((c) => key(c.term)).join(","));
   }
@@ -285,19 +293,15 @@ function showTiming(stats: Stats) {
       ? `${fmt(t.truths)} posts`
       : `${fmt(t.truths)} posts, including reposts, headlines, endorsements and posts with only media or links`;
 
-    const [am, pm] = peakHours(byHour);
-    el("hours-title").textContent = `He posts most around ${HOURS[am]} and ${HOURS[pm]}`;
-    columns("hours", byHour.map((c, h) => ({ label: HOURS[h], value: c, tip: [`${fmt(c)} posts`, `${hourRange(h)}, ${percent(c, t.truths)} of posts`] })), { interval: 2 });
+    const peaks = peakNames(byHour);
+    el("heatmap-title").textContent = weekdayTitle(byDay) + (peaks && `; he posts most around ${peaks}`);
+    heatmap("heatmap", HOURS, DAYS.map((d) => d.slice(0, 3)), t.weekday_hour, {
+      cell: (h, d) => [`${fmt(t.weekday_hour[d][h])} posts`, `${DAYS[d]}, ${hourRange(h)}`],
+      column: (h) => [`${fmt(byHour[h])} posts`, `${hourRange(h)}, ${percent(byHour[h], t.truths)} of posts`],
+      row: (d) => [`${fmt(byDay[d])} posts`, `${DAYS[d]}, ${percent(byDay[d], t.truths)} of posts`],
+    });
 
-    el("weekdays-title").textContent = weekdayTitle(byDay);
-    columns("weekdays", byDay.map((c, d) => ({ label: DAYS[d].slice(0, 3), value: c, tip: [`${fmt(c)} posts`, `${DAYS[d]}, ${percent(c, t.truths)} of posts`] })), { interval: 0 }, { gap: "35%" });
-
-    el("heatmap-title").textContent = busiestHoursTitle(t.weekday_hour);
-    heatmap("heatmap", HOURS, DAYS.map((d) => d.slice(0, 3)), t.weekday_hour,
-      (h, d) => [`${fmt(t.weekday_hour[d][h])} posts`, `${DAYS[d]}, ${hourRange(h)}`]);
-
-    el("monthly-title").textContent = `His busiest month was ${monthName(t.monthly[argMax(t.monthly.map((m) => m.count))].month, "long")}`;
-    el("monthly-sub").textContent = "Posts per month." + (t.monthly.some((m) => m.partial) ? " Faded months are incomplete." : "");
+    el("monthly-sub").textContent = t.monthly.some((m) => m.partial) ? "Faded months are incomplete." : "";
     columns("monthly", t.monthly.map((m) => ({
       label: monthName(m.month), value: m.count, faded: m.partial, tip: [`${fmt(m.count)} posts`, monthName(m.month) + (m.partial ? ", incomplete" : "")],
     })), endLabels("monthly", t.monthly.length));
@@ -309,14 +313,18 @@ function showTiming(stats: Stats) {
   render();
 }
 
-function showLengths({ length }: Stats) {
+function showLengths({ length }: Stats, { engagement }: Insights) {
   el("length-title").textContent = `Half of his posts are under ${fmt(length.median)} characters; the longest has ${fmt(length.max)}`;
-  columns("lengths", length.bins.map((b) => ({
-    label: rangeName(b), value: b.count, tip: [`${fmt(b.count)} posts`, `${rangeName(b)} characters, ${percent(b.count, length.truths)} of posts`],
-  })), { interval: 0, hideOverlap: true }, { gap: "2%", format: (n) => percent(n, length.truths, 0) });
+  const most = Math.max(...length.bins.map((b) => b.count));
+  el("lengths").replaceChildren(...length.bins.map((b, i) => {
+    const bar = make("i");
+    bar.style.width = `${(75 * b.count) / most}%`;
+    return make("tr", {}, make("td", {}, rangeName(b)), make("td", {}, bar, percent(b.count, length.truths, 0)),
+      make("td", {}, times(engagement.likes.length[i].ratio)), make("td", {}, times(engagement.reposts.length[i].ratio)));
+  }));
 }
 
-function showEngagement(insights: Insights, words: Words, stats: Stats) {
+function showEngagement(insights: Insights, words: Words) {
   const display = new Map(words.words.map((w) => [w.word, w.display]));
   function render() {
     const which = checked("reaction") as "likes" | "reposts";
@@ -329,13 +337,6 @@ function showEngagement(insights: Insights, words: Words, stats: Stats) {
     ratioBars("reaction-words", [...e.most, ...e.least].map((w) => ({
       label: name(w), value: w.ratio, tip: [`${times(w.ratio)} the ${which} of a typical post`, `Median of ${fmt(w.truths)} posts`],
     })), times);
-
-    const ratios = e.length.map((l) => l.ratio);
-    const rising = Math.min(...ratios.slice(3)) > Math.max(...ratios.slice(0, 3));
-    el("reaction-length-title").textContent = rising ? `Longer posts get more ${which}` : `${which === "likes" ? "Likes" : "Reposts"} by length of post`;
-    columns("reaction-length", e.length.map((l, i) => ({
-      label: rangeName(stats.length.bins[i]), value: l.ratio, tip: [`${times(l.ratio)} the ${which} of a typical post`, `Median of ${fmt(l.truths)} posts`],
-    })), { interval: 0, hideOverlap: true }, { gap: "2%", format: times, reference: 1 });
   }
   onChange("reaction", render);
   render();
@@ -348,8 +349,8 @@ try {
   showSummary(words, stats, insights);
   showWords(words, insights, posts);
   showTiming(stats);
-  showLengths(stats);
-  showEngagement(insights, words, stats);
+  showLengths(stats, insights);
+  showEngagement(insights, words);
 } catch (e) {
   console.error(e);
   el("error").textContent = "The data could not be loaded. The site has to be opened through a web server, not as a local file.";

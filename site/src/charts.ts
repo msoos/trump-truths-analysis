@@ -20,7 +20,7 @@ const css = (name: string) => getComputedStyle(document.documentElement).getProp
 
 function theme() {
   return {
-    surface: css("--surface"), ink: css("--ink"), ink2: css("--ink-2"), grid: css("--grid"), axis: css("--axis"),
+    page: css("--page"), surface: css("--surface"), ink: css("--ink"), ink2: css("--ink-2"), grid: css("--grid"), axis: css("--axis"),
     selected: css("--selected"),
     series: css("--series").split(",").map((c) => c.trim()),
     heat: css("--heat").split(",").map((c) => c.trim()),
@@ -110,46 +110,34 @@ export function endLabels(id: string, count: number) {
 
 export interface Point { label: string; value: number; tip: Tip; faded?: boolean }
 
-export function columns(id: string, points: Point[], axisLabel: object = {}, opts: { color?: number; gap?: string; format?: (n: number) => string; reference?: number } = {}) {
-  const { color = 0, gap, format, reference } = opts;
+export function columns(id: string, points: Point[], axisLabel: object = {}, opts: { color?: number; gap?: string } = {}) {
+  const { color = 0, gap } = opts;
   draw(id, (t) => ({
-    grid: { left: 4, right: 8, top: format ? 24 : 12, bottom: 4, containLabel: true },
+    grid: { left: 4, right: 8, top: 12, bottom: 4, containLabel: true },
     tooltip: tooltip(t, (i) => [points[i].tip]),
     xAxis: categoryAxis(t, points.map((p) => p.label), axisLabel),
-    yAxis: { ...valueAxis(t), show: !format },
+    yAxis: valueAxis(t),
     series: [{
-      markLine: reference === undefined ? undefined : referenceLine(t, { yAxis: reference }, "", "end"),
       type: "bar", data: points.map((p) => ({ value: p.value, itemStyle: { opacity: p.faded ? 0.35 : 1 } })), barMaxWidth: gap ? undefined : 24, barCategoryGap: gap ?? "20%",
-      label: { show: !!format, position: "top", color: t.ink2, opacity: 1, fontSize: 12, formatter: (p: { dataIndex: number }) => format?.(points[p.dataIndex].value) },
       itemStyle: { color: t.series[color], borderRadius: [4, 4, 0, 0] }, emphasis: { itemStyle: { color: "inherit", borderColor: t.ink, borderWidth: 1.5 } },
     }],
   }));
 }
 
-export function rankedBars(id: string, points: Point[], opts: { selected?: number; onSelect?: (index: number) => void; format?: (n: number) => string; trends?: number[][] } = {}) {
-  const { selected, onSelect, format = fmt, trends } = opts;
-  const trendWidth = trends ? Math.round(el(id).clientWidth * 0.3) : 0;
-  const months = trends?.[0].length ?? 0;
+export function rankedBars(id: string, points: Point[], opts: { selected?: number; onSelect?: (index: number) => void; } = {}) {
+  const { selected, onSelect } = opts;
   el(id).style.height = `${points.length * 24 + 16}px`;
   const chart = draw(id, (t) => ({
-    grid: [{ left: 4, right: 56 + trendWidth, top: 4, bottom: 4, containLabel: true }, { right: 4, width: trendWidth, top: 4, bottom: 4 }],
+    grid: { left: 4, right: 56, top: 4, bottom: 4, containLabel: true },
     tooltip: tooltip(t, (i) => [points[i].tip]),
-    xAxis: [{ type: "value", show: false }, { type: "value", show: false, gridIndex: 1, min: 0, max: Math.max(months - 1, 1) }],
-    yAxis: [{ ...categoryAxis(t, [], { color: t.ink2, fontSize: 13, interval: 0, width: 190, overflow: "truncate" }), data: points.map((p, i) => (i === selected ? { value: p.label, textStyle: { color: t.ink, fontWeight: "bold" } } : p.label)), inverse: true },
-      { type: "value", show: false, gridIndex: 1, min: 0, max: points.length, inverse: true }],
+    xAxis: { type: "value", show: false },
+    yAxis: { ...categoryAxis(t, [], { color: t.ink2, fontSize: 13, interval: 0, width: 190, overflow: "truncate" }), data: points.map((p, i) => (i === selected ? { value: p.label, textStyle: { color: t.ink, fontWeight: "bold" } } : p.label)), inverse: true },
     series: [{
       type: "bar", barMaxWidth: 18, barCategoryGap: "20%", cursor: onSelect ? "pointer" : "default",
       data: points.map((p, i) => ({ value: p.value, itemStyle: { color: i === selected ? t.selected : t.series[0] } })),
       itemStyle: { borderRadius: [0, 4, 4, 0] }, emphasis: { itemStyle: { color: "inherit", borderColor: t.ink, borderWidth: 1.5 } },
-      label: { show: true, position: "right", color: t.ink2, opacity: 1, fontSize: 12, formatter: (p: { dataIndex: number }) => format(points[p.dataIndex].value) },
-    }, ...(trends ?? []).map((values, row) => {
-      const peak = Math.max(...values);
-      return {
-        type: "line", xAxisIndex: 1, yAxisIndex: 1, silent: true, showSymbol: false, animation: false,
-        data: values.map((v, x) => [x, row + 0.88 - (0.76 * v) / peak]),
-        lineStyle: { width: 1.5, color: row === selected ? t.selected : t.ink2 },
-      };
-    })],
+      label: { show: true, position: "right", color: t.ink2, opacity: 1, fontSize: 12, formatter: (p: { dataIndex: number }) => fmt(points[p.dataIndex].value) },
+    }],
   }));
   if (!onSelect) return;
   const zr = chart.getZr();
@@ -196,7 +184,7 @@ export function lines(id: string, labels: string[], series: Series[], tip: (inde
     series: series.map((s) => ({
       type: "line", name: s.name, data: s.values, symbol: "circle", symbolSize: 8, showSymbol: false,
       color: t.series[s.color], lineStyle: { width: 2, cap: "round", join: "round" },
-      areaStyle: several ? undefined : { opacity: 0.12 }, itemStyle: { borderColor: t.surface, borderWidth: 2 },
+      areaStyle: several ? undefined : { opacity: 0.12 }, itemStyle: { borderColor: t.page, borderWidth: 2 },
       endLabel: {
         show: several, formatter: `{dot|●} ${s.name.length > 12 ? `${s.name.slice(0, 11)}…` : s.name}`, color: t.ink2, fontSize: 12,
         rich: { dot: { color: t.series[s.color], fontSize: 12 } },
@@ -206,22 +194,62 @@ export function lines(id: string, labels: string[], series: Series[], tip: (inde
   }));
 }
 
-export function heatmap(id: string, xs: string[], ys: string[], grid: number[][], tip: (x: number, y: number) => [string, string]) {
+interface HeatTips { cell: (x: number, y: number) => Tip; column: (x: number) => Tip; row: (y: number) => Tip }
+
+/** Heatmap with the column totals above it and the row totals to its right. */
+export function heatmap(id: string, xs: string[], ys: string[], grid: number[][], tips: HeatTips) {
   const cells = grid.flatMap((row, y) => row.map((v, x) => [x, y, v]));
   const max = Math.max(...cells.map((c) => c[2]));
-  const narrow = el(id).clientWidth < 500;
-  draw(id, (t) => ({
-    grid: { left: 4, right: 8, top: 4, bottom: 44, containLabel: true },
-    tooltip: tooltip(t, (i) => [tip(cells[i][0], cells[i][1])]),
-    xAxis: { ...categoryAxis(t, xs, { interval: narrow ? 5 : 2 }), axisLine: { show: false } },
-    yAxis: { ...categoryAxis(t, ys), inverse: true, axisLine: { show: false } },
-    visualMap: {
-      min: 0, max, orient: "horizontal", left: 0, bottom: 0, itemWidth: 12, itemHeight: 140,
-      text: [`${fmt(max)} posts`, "0"], textStyle: { color: t.ink2, fontSize: 12 }, inRange: { color: t.heat },
-    },
-    series: [{
-      type: "heatmap", data: cells, itemStyle: { borderColor: t.surface, borderWidth: narrow ? 1 : 2, borderRadius: narrow ? 1 : 3 },
-      emphasis: { itemStyle: { borderColor: t.ink } },
-    }],
-  }));
+  const byColumn = xs.map((_, x) => grid.reduce((n, row) => n + row[x], 0));
+  const byRow = grid.map((row) => row.reduce((n, v) => n + v, 0));
+  const narrow = el(id).clientWidth < 700;
+  const left = 40, right = narrow ? 76 : 150, top = 76, bottom = 68;
+  draw(id, (t) => {
+    const total = (values: number[], position: string, show: boolean, tip: (i: number) => Tip) => ({
+      type: "bar", data: values, barCategoryGap: "20%", itemStyle: { color: t.axis }, emphasis: { itemStyle: { color: t.ink2 } },
+      label: { show, position, color: t.ink2, fontSize: 12, formatter: (p: { dataIndex: number }) => fmt(values[p.dataIndex]) },
+      tooltip: { formatter: tooltip(t, (i) => [tip(i)]).formatter },
+    });
+    return {
+      grid: [{ left, right, top, bottom }, { left, right, top: 20, height: top - 24 }, { right: 40, width: right - 44, top, bottom }],
+      tooltip: tooltip(t, (i) => [tips.cell(cells[i][0], cells[i][1])]),
+      xAxis: [
+        { ...categoryAxis(t, xs, { interval: narrow ? 5 : 2 }), axisLine: { show: false } },
+        { type: "category", data: xs, gridIndex: 1, show: false },
+        { type: "value", gridIndex: 2, show: false, max: Math.max(...byRow) },
+      ],
+      yAxis: [
+        { ...categoryAxis(t, ys), inverse: true, axisLine: { show: false } },
+        { type: "value", gridIndex: 1, show: false, max: Math.max(...byColumn) },
+        { type: "category", data: ys, gridIndex: 2, show: false, inverse: true },
+      ],
+      visualMap: {
+        min: 0, max, seriesIndex: 0, orient: "horizontal", left: 0, bottom: 0, itemWidth: 12, itemHeight: 140,
+        text: [`${fmt(max)} posts`, "0"], textStyle: { color: t.ink2, fontSize: 12 }, inRange: { color: t.heat },
+      },
+      series: [
+        { type: "heatmap", data: cells, itemStyle: { borderColor: t.page, borderWidth: 1 }, emphasis: { itemStyle: { borderColor: t.ink } } },
+        { ...total(byColumn, "top", !narrow, tips.column), xAxisIndex: 1, yAxisIndex: 1 },
+        { ...total(byRow, "right", true, tips.row), xAxisIndex: 2, yAxisIndex: 2 },
+      ],
+    };
+  });
+}
+
+/** A line stretched to the width of its box, with a dot at the peak. */
+export function sparkline(values: number[], peak: number): SVGSVGElement {
+  const ns = "http://www.w3.org/2000/svg";
+  const point = (i: number) => `${(100 * i) / Math.max(values.length - 1, 1)} ${18 - (16 * values[i]) / (values[peak] || 1)}`;
+  const svg = document.createElementNS(ns, "svg");
+  svg.setAttribute("viewBox", "0 0 100 20");
+  svg.setAttribute("preserveAspectRatio", "none");
+  svg.setAttribute("aria-hidden", "true");
+  // A zero-length line with round caps stays a circle in a stretched SVG.
+  for (const [name, d] of [["line", `M${values.map((_, i) => point(i)).join("L")}`], ["dot", `M${point(peak)}h0`]]) {
+    const path = document.createElementNS(ns, "path");
+    path.setAttribute("class", name);
+    path.setAttribute("d", d);
+    svg.append(path);
+  }
+  return svg;
 }
