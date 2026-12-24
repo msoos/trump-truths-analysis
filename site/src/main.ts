@@ -1,13 +1,12 @@
 import { columns, el, endLabels, fmt, heatmap, lines, ratioBars, sparkline } from "./charts";
-import { load, type Insights, type Post, type Stats, type Term, type Timing, type Words } from "./data";
+import { hasText, load, loadPosts, loadText, type Insights, type Post, type Stats, type Term, type Timing, type Words } from "./data";
+import { dotPlot } from "./dots";
 
 const TOP: Record<string, number> = { words: 40, phrases: 20 };
 const INTERESTING = ["iran", "biden", "tariffs", "russia", "china", "crime", "dumocrats", "ukraine", "israel", "obama", "venezuela", "putin", "epstein", "elon", "zelenskyy"];
 const MAX_COMPARED = 4;
 // The site opens on the first one.
 const COMBOS = [["iran", "tariffs"], ["putin", "zelenskyy", "ukraine"], ["democrats", "dumocrats"], ["tariffs", "china", "canada"]];
-const SPARSE_HOUR = 4000;
-const RARE = 100;
 const DAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
 const HOURS = Array.from({ length: 24 }, (_, h) => `${h % 12 || 12} ${h < 12 ? "am" : "pm"}`);
 
@@ -16,7 +15,6 @@ const argMax = (a: number[]) => a.indexOf(Math.max(...a));
 const percent = (n: number, total: number, digits = 1) => `${fmt((100 * n) / total, digits)}%`;
 const times = (n: number) => `${fmt(n, 2)}×`;
 const hourRange = (h: number) => `${HOURS[h]} to ${HOURS[(h + 1) % 24]}`;
-const blockName = (h: number, hours: number) => ((h + hours) % 12 ? `${h % 12 || 12}–${HOURS[h + hours]}` : `${HOURS[h]}–12`);
 const monthName = (m: string) =>
   new Date(`${m}-15T00:00:00Z`).toLocaleDateString("en-US", { month: "short", year: "numeric", timeZone: "UTC" });
 const dayName = (iso: string) =>
@@ -141,43 +139,71 @@ function showWords(data: Words, insights: Insights, posts: Promise<Post[]>) {
 
   async function examples(term: Term) {
     el("examples-title").textContent = `His most liked posts with “${term.label}”`;
-    const all = await posts.catch(() => null);
+    const all = await posts.then((list) => Promise.all(term.examples.map(async (i) => ({ post: list[i], text: await loadText(list[i]) })))).catch(() => null);
     if (compared[active].term !== term) return;
     if (!all) {
       el("examples").textContent = "The posts could not be loaded.";
       return;
     }
-    el("examples").replaceChildren(...term.examples.map((i) => {
-      const post = all[i];
+    el("examples").replaceChildren(...all.map(({ post, text }) => {
       const likes = post.likes === null ? "" : `, ${fmt(post.likes)} likes`;
-      return make("article", { className: "post" }, excerpt(post.text, term.label),
+      return make("article", { className: "post" }, excerpt(text, term.label),
         make("span", { className: "sub" }, `${dayName(post.created_at)}${likes}. `,
           make("a", { href: `https://truthsocial.com/@realDonaldTrump/${post.id}`, target: "_blank", rel: "noopener" }, "Open on Truth Social")));
     }));
   }
 
+  let light: (() => void) | undefined;
+
+  function showDots(all: Post[]) {
+    const start = Date.parse(`${data.months[0]}-01T00:00:00Z`);
+    const when = new Intl.DateTimeFormat("en-US", { timeZone: "America/New_York", dateStyle: "full", timeStyle: "short" });
+    const indexes = (t: Term) => {
+      let at = 0;
+      return t.posts.map((step) => (at += step));
+    };
+    const link = (p: Post) => `https://truthsocial.com/@realDonaldTrump/${p.id}`;
+    let groups: { term: Term; color: number; dots: number[] }[] = [];
+
+    const highlight = dotPlot("dots", all.map((p) => ({ day: (p.date - start) / 86_400_000, minute: p.minute })), start, (i) => {
+      const post = all[i];
+      const found = groups.findLast((g) => g.dots.includes(i));
+      const likes = post.likes === null ? "" : `${fmt(post.likes)} likes. `;
+      const text = make("p", {}, "Loading…");
+      // The delay keeps a sweep over the dots from loading every month.
+      setTimeout(async () => {
+        if (!text.isConnected) return;
+        text.replaceWith(await loadText(post).then((t) => excerpt(t, found?.term.label ?? ""), () => make("p", {}, "The post could not be loaded.")));
+      }, hasText(post) ? 0 : 100);
+      return [make("strong", {}, when.format(new Date(post.created_at))), text,
+        make("span", { className: "sub" }, likes, make("a", { href: link(post), target: "_blank", rel: "noopener" }, "Open on Truth Social"))];
+    }, (i) => window.open(link(all[i]), "_blank", "noopener"));
+
+    el("dots-hint").textContent = matchMedia("(hover: hover)").matches ? "Point at a dot to read the post, click to open it." : "Tap a dot to read the post.";
+    light = () => {
+      // The active word goes last, so that it is drawn on top.
+      groups = compared.map((c) => ({ ...c, dots: indexes(c.term) }));
+      groups.push(...groups.splice(active, 1));
+      highlight(groups);
+      el("dots-legend").replaceChildren(...compared.flatMap(({ term, color }) => {
+        const dot = make("i");
+        dot.style.background = seriesColor(color);
+        return [make("span", { className: "key" }, dot, `“${term.label}” in ${fmt(term.truths)}`), " "];
+      }));
+    };
+    light();
+  }
+
   const rate = (t: Term, i: number) => (10000 * t.monthly[i]) / data.month_words[i];
 
   function detail() {
-    const { term, color } = compared[active];
+    const { term } = compared[active];
     el("trend-title").textContent = `${compared.map((c) => `“${c.term.label}”`).join(", ")} over time`;
     el("trend-sub").textContent = "Uses per 10,000 words he wrote that month."
       + (compared.length === 1 ? ` ${fmt(term.count)} uses in ${fmt(term.truths)} posts overall.` : "");
     lines("trend", months, compared.map((c) => ({ name: c.term.label, color: c.color, values: months.map((_, i) => rate(c.term, i)) })),
       (i) => compared.map(({ term: t }) =>
         [`${compared.length > 1 ? `${t.label}: ` : ""}${fmt(rate(t, i), 1)} per 10,000 words`, `${months[i]}, used ${fmt(t.monthly[i])} times`]));
-
-    el("term-hours-title").textContent = `“${term.label}” by time of day`;
-    const step = term.truths < RARE ? 4 : 1;
-    el("term-hours-sub").textContent = "Uses per 10,000 words he wrote at that time, Washington time. "
-      + (step > 1 ? `In 4-hour blocks, as only ${fmt(term.truths)} posts use it.` : "Faded hours have little text.");
-    columns("term-hours", Array.from({ length: 24 / step }, (_, i) => {
-      const h = i * step;
-      const uses = sum(term.hourly.slice(h, h + step)), written = sum(data.hour_words.slice(h, h + step));
-      const r = (10000 * uses) / written;
-      return { label: step > 1 ? blockName(h, step) : HOURS[h], value: r, faded: written < SPARSE_HOUR,
-        tip: [`${fmt(r, 1)} per 10,000 words`, `${HOURS[h]} to ${HOURS[(h + step) % 24]}, used ${fmt(uses)} times`] };
-    }), step > 1 ? { interval: 0, hideOverlap: true } : { interval: 2 }, { color, gap: step > 1 ? "20%" : undefined });
     void examples(term);
   }
 
@@ -230,6 +256,7 @@ function showWords(data: Words, insights: Insights, posts: Promise<Post[]>) {
 
   function update() {
     chips();
+    light?.();
     detail();
     ranking();
     sparks();
@@ -280,6 +307,7 @@ function showWords(data: Words, insights: Insights, posts: Promise<Post[]>) {
   }
   showMonths();
   update();
+  posts.then(showDots, () => { el("dots").textContent = "The posts could not be loaded."; });
 }
 
 /** The part of a post around the term, with the term marked. */
@@ -354,7 +382,7 @@ function showEngagement(insights: Insights, words: Words) {
 }
 
 try {
-  const posts = load<Post[]>("posts");
+  const posts = loadPosts();
   posts.catch(() => {});
   const [words, stats, insights] = await Promise.all([load<Words>("words"), load<Stats>("stats"), load<Insights>("insights")]);
   showSource(insights);

@@ -3,6 +3,7 @@
 import html, json, re, sys
 from collections import Counter, defaultdict
 from datetime import datetime
+from pathlib import Path
 from zoneinfo import ZoneInfo
 
 WASHINGTON = ZoneInfo("America/New_York")
@@ -93,6 +94,11 @@ def display(forms):
     return max(forms, key=lambda f: (not f.isupper(), forms[f]))
 
 
+def gaps(indexes):
+    """The first index, then the steps to each next one: much smaller as JSON."""
+    return [b - a for a, b in zip([0] + indexes, indexes)]
+
+
 def most_liked(posts, truths):
     """Indexes of the most liked posts, without verbatim repeats."""
     out, seen = [], set()
@@ -112,15 +118,12 @@ def main(src, dst, posts_dst):
     count, caps, forms = Counter(), Counter(), defaultdict(Counter)
     docs, phrase_docs = defaultdict(list), defaultdict(list)
     monthly = defaultdict(lambda: [0] * len(months))
-    hourly, phrase_hourly = defaultdict(lambda: [0] * 24), defaultdict(lambda: [0] * 24)
-    hour_words = [0] * 24
     month_words, month_truths = [0] * len(months), [0] * len(months)
     phrases, phrase_forms = Counter(), defaultdict(Counter)
     phrase_monthly = defaultdict(lambda: [0] * len(months))
 
     for index, t in enumerate(truths):
-        posted = local_time(t)
-        m, h = mi[posted.strftime("%Y-%m")], posted.hour
+        m = mi[local_time(t).strftime("%Y-%m")]
         month_truths[m] += 1
         seen, pseen = set(), set()
         text = re.sub(r"\bU\.S\.(A\.)?", lambda x: x[0].replace(".", "\0"), clean(t["content"]))
@@ -131,8 +134,6 @@ def main(src, dst, posts_dst):
                 count[w] += 1
                 forms[w][form] += 1
                 monthly[w][m] += 1
-                hourly[w][h] += 1
-                hour_words[h] += 1
                 month_words[m] += 1
                 caps[w] += len(form) > 1 and form.isupper()
                 seen.add(w)
@@ -142,7 +143,6 @@ def main(src, dst, posts_dst):
                 phrases[p] += 1
                 phrase_forms[p][" ".join(form for form, _ in toks[a:b])] += 1
                 phrase_monthly[p][m] += 1
-                phrase_hourly[p][h] += 1
                 pseen.add(p)
         for w in seen:
             docs[w].append(index)
@@ -156,18 +156,27 @@ def main(src, dst, posts_dst):
                    "to": max(t["created_at"] for t in truths),
                    "total_words": sum(count.values()), "distinct_words": len(count)},
         "months": months, "month_truths": month_truths, "month_words": month_words,
-        "hour_words": hour_words,
         "words": [{"word": w, "display": forms[w].most_common(1)[0][0], "count": c, "truths": len(docs[w]),
-                   "caps": caps[w], "stop": is_stop(w), "monthly": monthly[w], "hourly": hourly[w],
+                   "caps": caps[w], "stop": is_stop(w), "monthly": monthly[w], "posts": gaps(docs[w]),
                    "examples": most_liked(docs[w], truths)}
                   for w, c in sorted(count.items(), key=lambda x: (-x[1], x[0])) if c >= MIN_COUNT],
-        "phrases": [{"phrase": p, "display": display(phrase_forms[p]), "count": c, "truths": len(phrase_docs[p]), "monthly": phrase_monthly[p], "hourly": phrase_hourly[p],
+        "phrases": [{"phrase": p, "display": display(phrase_forms[p]), "count": c, "truths": len(phrase_docs[p]), "monthly": phrase_monthly[p], "posts": gaps(phrase_docs[p]),
                      "examples": most_liked(phrase_docs[p], truths)}
                     for p, c in sorted(phrases.items(), key=lambda x: (-x[1], x[0]))],
     }
     json.dump(out, open(dst, "w"), ensure_ascii=False, separators=(",", ":"))
     posts = [{"id": t["id"], "created_at": t["created_at"], "likes": t.get("favourites_count"), "text": t["content"]} for t in truths]
     json.dump(posts, open(posts_dst, "w"), ensure_ascii=False, separators=(",", ":"))
+    # The site loads the index at once, and the texts of a month only when one of them is shown.
+    index = {k: [p[k] for p in posts] for k in ("id", "created_at", "likes")}
+    json.dump(index, open(Path(posts_dst).with_name("index.json"), "w"), separators=(",", ":"))
+    texts = defaultdict(list)
+    for t in truths:
+        texts[local_time(t).strftime("%Y-%m")].append(t["content"])
+    folder = Path(posts_dst).with_name("texts")
+    folder.mkdir(exist_ok=True)
+    for month, contents in texts.items():
+        json.dump(contents, open(folder / f"{month}.json", "w"), ensure_ascii=False, separators=(",", ":"))
 
 
 if __name__ == "__main__":

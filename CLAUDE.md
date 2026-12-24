@@ -27,9 +27,10 @@ New analysis: write its JSON from Python, add it to `reproduce.sh`, add a chart 
 All times are converted from UTC to Washington time (`local_time` in `words.py`).
 
 `words.json`:
-- `source` totals, `months` (labels for each `monthly` array), `month_words` and `hour_words` (use to normalise)
+- `source` totals, `months` (labels for each `monthly` array), `month_words` (use to normalise)
 - `words` (used 5+ times): `count`, `truths` (number containing it), `caps` (times in ALL CAPS),
-  `stop` (common filler word; hidden by default), `monthly`, `hourly` (24 values),
+  `stop` (common filler word; hidden by default), `monthly`,
+  `posts` (indexes into `posts.json` of all posts containing it: the first one, then the steps to each next one),
   `examples` (indexes into `posts.json`, most liked first)
 - `phrases` (2-4 words, used 20+ times, plus `SET_PHRASES`); fragments of a longer phrase are dropped
 
@@ -37,6 +38,7 @@ All times are converted from UTC to Washington time (`local_time` in `words.py`)
 `length` histogram in characters.
 
 `insights.json`: `source` (filter counts, shown on the site), `months` (up to 5 words that stand out, each in 5+ posts and twice as many as expected), `capitals` (share of words in ALL CAPS), `engagement` (ratio to the month's median post).
-`posts.json`: the final posts, loaded separately from the charts. `removed.json`: what steps 4-7 cut, for download.
+`posts.json`: the final posts, only for download. The site loads `index.json` (one array each of `id`, `created_at`, `likes`, same order)
+and, when a post is shown, the texts of its month (Washington time, same order) from `texts/<month>.json`. `removed.json`: what steps 4-7 cut, for download.
 
 URL parameters: `terms` (comma-separated, up to 4) and `posts=all`.

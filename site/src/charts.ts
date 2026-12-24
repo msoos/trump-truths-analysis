@@ -18,7 +18,7 @@ export function el(id: string): HTMLElement {
 
 const css = (name: string) => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
 
-function theme() {
+export function theme() {
   return {
     page: css("--page"), surface: css("--surface"), ink: css("--ink"), ink2: css("--ink-2"), grid: css("--grid"), axis: css("--axis"),
     selected: css("--selected"),
@@ -110,16 +110,15 @@ export function endLabels(id: string, count: number) {
 
 export interface Point { label: string; value: number; tip: Tip; faded?: boolean }
 
-export function columns(id: string, points: Point[], axisLabel: object = {}, opts: { color?: number; gap?: string } = {}) {
-  const { color = 0, gap } = opts;
+export function columns(id: string, points: Point[], axisLabel: object = {}) {
   draw(id, (t) => ({
     grid: { left: 4, right: 8, top: 12, bottom: 4, containLabel: true },
     tooltip: tooltip(t, (i) => [points[i].tip]),
     xAxis: categoryAxis(t, points.map((p) => p.label), axisLabel),
     yAxis: valueAxis(t),
     series: [{
-      type: "bar", data: points.map((p) => ({ value: p.value, itemStyle: { opacity: p.faded ? 0.35 : 1 } })), barMaxWidth: gap ? undefined : 24, barCategoryGap: gap ?? "20%",
-      itemStyle: { color: t.series[color], borderRadius: [4, 4, 0, 0] }, emphasis: { itemStyle: { color: "inherit", borderColor: t.ink, borderWidth: 1.5 } },
+      type: "bar", data: points.map((p) => ({ value: p.value, itemStyle: { opacity: p.faded ? 0.35 : 1 } })), barMaxWidth: 24, barCategoryGap: "20%",
+      itemStyle: { color: t.series[0], borderRadius: [4, 4, 0, 0] }, emphasis: { itemStyle: { color: "inherit", borderColor: t.ink, borderWidth: 1.5 } },
     }],
   }));
 }

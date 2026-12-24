@@ -15,18 +15,14 @@
     </header>
     <p id="error" role="alert" hidden></p>
 
+    <section aria-labelledby="dots-h">
+      <h2 id="dots-h">Every post</h2>
+      <p class="sub">Each dot is one of his original posts, by date and Washington time. <span id="dots-legend"></span> <span id="dots-hint"></span></p>
+      <div id="dots" class="dots"></div>
+    </section>
+
     <section aria-labelledby="words-h">
       <h2 id="words-h">What he talks about</h2>
-      <div class="controls">
-        <form id="compare" class="compare">
-          <input id="compare-term" type="search" placeholder="Compare with…" aria-label="Word or phrase to compare with" list="terms" autocomplete="off">
-          <datalist id="terms"></datalist>
-          <button class="plain">Add</button>
-        </form>
-        <div id="combos" class="combos"><span>Try</span></div>
-        <span id="compare-note" class="sub" role="status"></span>
-      </div>
-      <div id="chips" class="chips"></div>
       <div class="grid explore">
         <div class="detail">
           <article class="card interesting-card">
@@ -66,10 +62,18 @@
               <p id="trend-sub" class="sub"></p>
               <div id="trend" class="chart"></div>
             </article>
-            <article class="card hours-card">
-              <h3 id="term-hours-title"></h3>
-              <p id="term-hours-sub" class="sub"></p>
-              <div id="term-hours" class="chart"></div>
+            <article class="card compare-card">
+              <h3>Compare words</h3>
+              <div id="chips" class="chips"></div>
+              <div class="controls">
+                <form id="compare" class="compare">
+                  <input id="compare-term" type="search" placeholder="Compare with…" aria-label="Word or phrase to compare with" list="terms" autocomplete="off">
+                  <datalist id="terms"></datalist>
+                  <button class="plain">Add</button>
+                </form>
+                <div id="combos" class="combos"><span>Try</span></div>
+                <span id="compare-note" class="sub" role="status"></span>
+              </div>
             </article>
           </div>
         </div>
