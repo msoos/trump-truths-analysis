@@ -235,7 +235,7 @@ function showWords(data: Words, insights: Insights, posts: Promise<Post[]>) {
     e.preventDefault();
     const term = lookup(compareTerm.value);
     const full = compared.length === MAX_COMPARED;
-    el("compare-note").textContent = !compareTerm.value.trim() ? "" : !term ? `“${compareTerm.value.trim()}” is too rare to chart.`
+    el("compare-note").textContent = !compareTerm.value.trim() ? "" : !term ? `No data for “${compareTerm.value.trim()}”. Check the spelling. Words used fewer than 5 times are left out.`
       : full ? `Up to ${MAX_COMPARED} at a time. Remove one first.` : "";
     if (!term || full) return;
     add(term);

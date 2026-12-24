@@ -186,7 +186,10 @@ export function lines(id: string, labels: string[], series: Series[], tip: (inde
       type: "line", name: s.name, data: s.values, symbol: "circle", symbolSize: 8, showSymbol: false,
       color: t.series[s.color], lineStyle: { width: 2, cap: "round", join: "round" },
       areaStyle: several ? undefined : { opacity: 0.12 }, itemStyle: { borderColor: t.surface, borderWidth: 2 },
-      endLabel: { show: several, formatter: s.name, color: t.ink2, fontSize: 12, width: 84, overflow: "truncate" },
+      endLabel: {
+        show: several, formatter: `{dot|●} ${s.name.length > 12 ? `${s.name.slice(0, 11)}…` : s.name}`, color: t.ink2, fontSize: 12,
+        rich: { dot: { color: t.series[s.color], fontSize: 12 } },
+      },
       labelLayout: { moveOverlap: "shiftY" },
     })),
   }));
@@ -195,17 +198,18 @@ export function lines(id: string, labels: string[], series: Series[], tip: (inde
 export function heatmap(id: string, xs: string[], ys: string[], grid: number[][], tip: (x: number, y: number) => [string, string]) {
   const cells = grid.flatMap((row, y) => row.map((v, x) => [x, y, v]));
   const max = Math.max(...cells.map((c) => c[2]));
+  const narrow = el(id).clientWidth < 500;
   draw(id, (t) => ({
     grid: { left: 4, right: 8, top: 4, bottom: 44, containLabel: true },
     tooltip: tooltip(t, (i) => [tip(cells[i][0], cells[i][1])]),
-    xAxis: { ...categoryAxis(t, xs, { interval: 2 }), axisLine: { show: false } },
+    xAxis: { ...categoryAxis(t, xs, { interval: narrow ? 5 : 2 }), axisLine: { show: false } },
     yAxis: { ...categoryAxis(t, ys), inverse: true, axisLine: { show: false } },
     visualMap: {
       min: 0, max, orient: "horizontal", left: 0, bottom: 0, itemWidth: 12, itemHeight: 140,
       text: [`${fmt(max)} posts`, "0"], textStyle: { color: t.ink2, fontSize: 12 }, inRange: { color: t.heat },
     },
     series: [{
-      type: "heatmap", data: cells, itemStyle: { borderColor: t.surface, borderWidth: 2, borderRadius: 3 },
+      type: "heatmap", data: cells, itemStyle: { borderColor: t.surface, borderWidth: narrow ? 1 : 2, borderRadius: narrow ? 1 : 3 },
       emphasis: { itemStyle: { borderColor: t.ink } },
     }],
   }));
