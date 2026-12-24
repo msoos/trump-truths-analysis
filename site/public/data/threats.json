@@ -1,0 +1,510 @@
+[
+ {
+  "posts": [
+   "113896070273857964"
+  ],
+  "label": "Colombia 25%, then 50%",
+  "result": "dropped the same day",
+  "outcome": "no",
+  "note": "Colombia agreed to take the deportation flights the same day."
+ },
+ {
+  "posts": [
+   "113920366067218393"
+  ],
+  "label": "BRICS 100%",
+  "result": "only if they drop the dollar",
+  "outcome": "no",
+  "note": "Only if they create or back a rival to the dollar."
+ },
+ {
+  "posts": [
+   "114076153524132682"
+  ],
+  "label": "Canada, Mexico and China",
+  "result": "came as he said",
+  "outcome": "as said",
+  "note": "25% on Canada and Mexico and 10% more on China began that day. Two days later, goods under the USMCA trade agreement were exempted.",
+  "due": "2025-03-04",
+  "end": "2025-03-04",
+  "orders": [
+   {
+    "url": "https://www.federalregister.gov/documents/2025/03/07/2025-03775/further-amendment-to-duties-addressing-the-synthetic-opioid-supply-chain-in-the-peoples-republic-of",
+    "quote": "… section 2(a) of Executive Order 14195 is hereby amended by striking the words “10 percent” and inserting in lieu thereof the words “20 percent”."
+   }
+  ]
+ },
+ {
+  "posts": [
+   "114099930171583950"
+  ],
+  "label": "Farm products",
+  "result": "came 3 days late, at 10%",
+  "outcome": "partly",
+  "note": "A 10% tariff on most imports, farm products included, began three days later than he said.",
+  "due": "2025-04-02",
+  "end": "2025-04-05",
+  "orders": [
+   {
+    "url": "https://www.federalregister.gov/documents/2025/04/07/2025-06063/regulating-imports-with-a-reciprocal-tariff-to-rectify-trade-practices-that-contribute-to-large-and",
+    "quote": "… all articles imported into the customs territory of the United States shall be, consistent with law, subject to an additional ad valorem rate of duty of 10 percent."
+   }
+  ]
+ },
+ {
+  "posts": [
+   "114144217763824399"
+  ],
+  "label": "Canadian steel 50%",
+  "result": "dropped the same day",
+  "outcome": "no",
+  "note": "Dropped the same day, when Ontario suspended its electricity surcharge.",
+  "due": "2025-03-12"
+ },
+ {
+  "posts": [
+   "114144217763824399"
+  ],
+  "label": "Canadian cars",
+  "result": "came, for all countries",
+  "outcome": "partly",
+  "note": "The 25% tariff on cars was for all countries, not just Canada.",
+  "due": "2025-04-02",
+  "end": "2025-04-03",
+  "orders": [
+   {
+    "url": "https://www.federalregister.gov/documents/2025/04/03/2025-05930/adjusting-imports-of-automobiles-and-automobile-parts-into-the-united-states",
+    "quote": "… all imports of articles specified in Annex I to this proclamation … shall be subject to a 25 percent tariff … on or after 12:01 a.m. eastern daylight time on April 3, 2025, for automobiles …"
+   }
+  ]
+ },
+ {
+  "posts": [
+   "114155003492555395"
+  ],
+  "label": "EU wine 200%",
+  "result": "dropped",
+  "outcome": "no",
+  "note": "Only if the EU kept its whisky tariff. The EU postponed it."
+ },
+ {
+  "posts": [
+   "114217914259825110"
+  ],
+  "label": "Buyers of Venezuelan oil 25%",
+  "result": "allowed, but never charged",
+  "outcome": "no",
+  "note": "He signed an order that allowed the tariff, but no country was found to have been charged it.",
+  "due": "2025-04-02",
+  "orders": [
+   {
+    "url": "https://www.federalregister.gov/documents/2025/03/27/2025-05440/imposing-tariffs-on-countries-importing-venezuelan-oil",
+    "quote": "On or after April 2, 2025, a tariff of 25 percent may be imposed on all goods imported into the United States from any country that imports Venezuelan oil …"
+   }
+  ]
+ },
+ {
+  "posts": [
+   "114297331052690348"
+  ],
+  "label": "China 50% more",
+  "result": "came as he said",
+  "outcome": "as said",
+  "note": "Signed the next day and in force on the day he named.",
+  "due": "2025-04-09",
+  "end": "2025-04-09",
+  "orders": [
+   {
+    "url": "https://www.federalregister.gov/documents/2025/04/14/2025-06378/amendment-to-reciprocal-tariffs-and-updated-duties-as-applied-to-low-value-imports-from-the-peoples",
+    "quote": "… heading 9903.01.63 of the HTSUS shall be amended by deleting “34%” each place that it appears and by inserting “84%” in lieu thereof …"
+   }
+  ]
+ },
+ {
+  "posts": [
+   "114309144289505174"
+  ],
+  "label": "China 125%",
+  "result": "came the next day",
+  "outcome": "as said",
+  "note": "In force the next day. Cut to 10% for 90 days on May 14, 2025.",
+  "due": "2025-04-09",
+  "end": "2025-04-10",
+  "orders": [
+   {
+    "url": "https://www.federalregister.gov/documents/2025/04/15/2025-06462/modifying-reciprocal-tariff-rates-to-reflect-trading-partner-retaliation-and-alignment",
+    "quote": "… heading 9903.01.63 of the HTSUS shall be amended by deleting “84%” each place that it appears and by inserting “125%” in lieu thereof …"
+   }
+  ]
+ },
+ {
+  "posts": [
+   "114452117143235155",
+   "115287691323395767"
+  ],
+  "label": "Foreign movies 100%",
+  "result": "said twice, never came",
+  "outcome": "no",
+  "note": "Said twice. No order was found."
+ },
+ {
+  "posts": [
+   "114556874484491575"
+  ],
+  "label": "iPhones 25%",
+  "result": "never came",
+  "outcome": "no",
+  "note": "Only if they are not made in the U.S. No order was found."
+ },
+ {
+  "posts": [
+   "114556968834547173",
+   "114570775887793036"
+  ],
+  "label": "EU 50%",
+  "result": "came as 15%, 2 months late",
+  "outcome": "partly",
+  "note": "Postponed to July 9, then 15% under a trade deal.",
+  "due": "2025-06-01",
+  "end": "2025-08-07",
+  "orders": [
+   {
+    "url": "https://www.federalregister.gov/documents/2025/08/06/2025-15010/further-modifying-the-reciprocal-tariff-rates",
+    "quote": "For a good of the European Union with a Column 1 Duty Rate that is less than 15 percent, the sum of its Column 1 Duty Rate and the additional ad valorem rate of duty pursuant to this order shall be 15 percent."
+   }
+  ]
+ },
+ {
+  "posts": [
+   "114599330494282325"
+  ],
+  "label": "Steel and aluminum 50%",
+  "result": "came as he said",
+  "outcome": "as said",
+  "note": "In force on the day he named.",
+  "due": "2025-06-04",
+  "end": "2025-06-04",
+  "orders": [
+   {
+    "url": "https://www.federalregister.gov/documents/2025/06/09/2025-10524/adjusting-imports-of-aluminum-and-steel-into-the-united-states",
+    "quote": "… I have determined that it is necessary and appropriate to increase the tariff rate for imports of steel articles and derivative steel articles, and aluminum articles and derivative aluminum articles, from 25 percent ad valorem to 50 percent ad valorem effective as of 12:01 a.m. eastern daylight time on June 4, 2025."
+   }
+  ]
+ },
+ {
+  "posts": [
+   "114756567645919781"
+  ],
+  "label": "Canada, rate within 7 days",
+  "result": "came a month late",
+  "outcome": "partly",
+  "note": "Raised from 25% to 35% a month later than he said, with goods under the USMCA trade agreement exempt.",
+  "due": "2025-07-04",
+  "end": "2025-08-01",
+  "orders": [
+   {
+    "url": "https://www.federalregister.gov/documents/2025/08/06/2025-14999/amendment-to-duties-to-address-the-flow-of-illicit-drugs-across-our-northern-border",
+    "quote": "… for the products of Canada that are subject to the additional ad valorem rate of duty of 25 percent, the additional ad valorem rate of duty shall increase from 25 percent to 35 percent."
+   }
+  ]
+ },
+ {
+  "posts": [
+   "114809574296066307"
+  ],
+  "label": "Friends of BRICS 10% more",
+  "result": "never came",
+  "outcome": "no",
+  "note": "No order was found."
+ },
+ {
+  "posts": [
+   "114818149310161097"
+  ],
+  "label": "All countries, no extensions",
+  "result": "came 6 days late",
+  "outcome": "partly",
+  "note": "The new rates began six days later than he said.",
+  "due": "2025-08-01",
+  "end": "2025-08-07",
+  "orders": [
+   {
+    "url": "https://www.federalregister.gov/documents/2025/08/06/2025-15010/further-modifying-the-reciprocal-tariff-rates",
+    "quote": "… imposing additional ad valorem duties on goods of certain trading partners at the rates set forth in Annex I to this order …"
+   }
+  ]
+ },
+ {
+  "posts": [
+   "114826107762484260"
+  ],
+  "label": "Copper 50%",
+  "result": "came, but not for raw copper",
+  "outcome": "partly",
+  "note": "On the day he named, but only for half-finished products. Refined copper, the main import, was left out.",
+  "due": "2025-08-01",
+  "end": "2025-08-01",
+  "orders": [
+   {
+    "url": "https://www.federalregister.gov/documents/2025/08/05/2025-14893/adjusting-imports-of-copper-into-the-united-states",
+    "quote": "… all imports of semi-finished copper products and intensive copper derivative products, as set forth in the Annex to this proclamation, shall be subject to a 50 percent tariff."
+   }
+  ]
+ },
+ {
+  "posts": [
+   "114942106248731470"
+  ],
+  "label": "India 25% plus a penalty",
+  "result": "came 6 days late",
+  "outcome": "partly",
+  "note": "25% began six days later than he said, and a 25% penalty for buying Russian oil on August 27, 2025.",
+  "due": "2025-08-01",
+  "end": "2025-08-07",
+  "orders": [
+   {
+    "url": "https://www.federalregister.gov/documents/2025/08/06/2025-15010/further-modifying-the-reciprocal-tariff-rates",
+    "quote": "… imposing additional ad valorem duties on goods of certain trading partners at the rates set forth in Annex I to this order …"
+   },
+   {
+    "url": "https://www.federalregister.gov/documents/2025/08/11/2025-15267/addressing-threats-to-the-united-states-by-the-government-of-the-russian-federation",
+    "quote": "… articles of India imported into the customs territory of the United States shall be subject to an additional ad valorem rate of duty of 25 percent."
+   }
+  ]
+ },
+ {
+  "posts": [
+   "115074267817502694",
+   "115267459188661048"
+  ],
+  "label": "Furniture and cabinets 30–50%",
+  "result": "came as 25%",
+  "outcome": "partly",
+  "note": "25% began on October 14. The raise to 30% and 50% was put off to January 1, 2027.",
+  "due": "2025-10-01",
+  "end": "2025-10-14",
+  "orders": [
+   {
+    "url": "https://www.federalregister.gov/documents/2025/10/06/2025-19482/adjusting-imports-of-timber-lumber-and-their-derivative-products-into-the-united-states",
+    "quote": "… imports of kitchen cabinets and vanities, as listed in Annex I to this proclamation, will be subject to a 25 percent ad valorem duty rate."
+   },
+   {
+    "url": "https://www.federalregister.gov/documents/2026/01/09/2026-00327/amendments-to-adjusting-imports-of-timber-lumber-and-their-derivative-products-into-the-united"
+   }
+  ]
+ },
+ {
+  "posts": [
+   "115267382531822964",
+   "115328463321928109"
+  ],
+  "label": "Heavy trucks 25%",
+  "result": "came a month late",
+  "outcome": "partly",
+  "note": "A month later than he first said.",
+  "due": "2025-10-01",
+  "end": "2025-11-01",
+  "orders": [
+   {
+    "url": "https://www.federalregister.gov/documents/2025/10/22/2025-19639/adjusting-imports-of-medium--and-heavy-duty-vehicles-medium--and-heavy-duty-vehicle-parts-and-buses",
+    "quote": "… all imports of MHDVs and the MHDVPs specified in Annex I to this proclamation … shall be subject to a 25 percent ad valorem duty rate …"
+   }
+  ]
+ },
+ {
+  "posts": [
+   "115267512131958759"
+  ],
+  "label": "Brand-name drugs 100%",
+  "result": "came 10 months late",
+  "outcome": "partly",
+  "note": "Ten months later than he said, with lower rates for many companies and countries.",
+  "due": "2025-10-01",
+  "end": "2026-07-31",
+  "orders": [
+   {
+    "url": "https://www.federalregister.gov/documents/2026/04/09/2026-06956/adjusting-imports-of-pharmaceuticals-and-pharmaceutical-ingredients-into-the-united-states",
+    "quote": "Imports of patented pharmaceuticals and associated pharmaceutical ingredients, as listed in Annex I to this proclamation, will be subject to a 100 percent ad valorem duty rate."
+   }
+  ]
+ },
+ {
+  "posts": [
+   "115351840469973590"
+  ],
+  "label": "China 100% more",
+  "result": "dropped after a deal",
+  "outcome": "no",
+  "note": "Dropped after he met Xi Jinping on October 30, 2025.",
+  "due": "2025-11-01"
+ },
+ {
+  "posts": [
+   "115436697060819133"
+  ],
+  "label": "Canada 10%, over an ad",
+  "result": "never came",
+  "outcome": "no",
+  "note": "No order was found."
+ },
+ {
+  "posts": [
+   "115686410399815717"
+  ],
+  "label": "Mexico 5%, over water",
+  "result": "dropped after a deal",
+  "outcome": "no",
+  "note": "Mexico agreed to release the water four days later."
+ },
+ {
+  "posts": [
+   "115884319075881590"
+  ],
+  "label": "Iran’s trading partners 25%",
+  "result": "allowed, but never charged",
+  "outcome": "no",
+  "note": "He signed an order that allowed the tariff, but no country was found to have been charged it.",
+  "due": "2026-01-12",
+  "orders": [
+   {
+    "url": "https://www.federalregister.gov/documents/2026/02/11/2026-02813/addressing-threats-to-the-united-states-by-the-government-of-iran",
+    "quote": "… an additional ad valorem rate of duty—for example, 25 percent—may be imposed on goods imported into the United States that are products of any country that directly or indirectly purchases, imports, or otherwise acquires any goods or services from Iran …"
+   }
+  ]
+ },
+ {
+  "posts": [
+   "115911344443637897"
+  ],
+  "label": "Europe 10%, over Greenland",
+  "result": "dropped 4 days later",
+  "outcome": "no",
+  "note": "He withdrew it four days later.",
+  "due": "2026-02-01",
+  "source": "https://truthsocial.com/@realDonaldTrump/115934734335579278"
+ },
+ {
+  "posts": [
+   "115950424403894234"
+  ],
+  "label": "Canada 100%, over China",
+  "result": "only if they make a deal",
+  "outcome": "no",
+  "note": "Only if Canada makes a deal with China. No order was found."
+ },
+ {
+  "posts": [
+   "115963633972056786"
+  ],
+  "label": "South Korea 25%",
+  "result": "stayed at 15%",
+  "outcome": "no",
+  "note": "The rate stayed at 15%. South Korea’s parliament passed the deal in March 2026.",
+  "due": "2026-01-26"
+ },
+ {
+  "posts": [
+   "115980983698005555"
+  ],
+  "label": "Canadian aircraft 50%",
+  "result": "never came",
+  "outcome": "no",
+  "note": "Only if Canada didn’t certify Gulfstream jets. No order was found."
+ },
+ {
+  "posts": [
+   "116104407604484915"
+  ],
+  "label": "All countries 10%",
+  "result": "came 4 days later",
+  "outcome": "as said",
+  "note": "Signed the same day, in force four days later.",
+  "due": "2026-02-20",
+  "end": "2026-02-24",
+  "orders": [
+   {
+    "url": "https://www.federalregister.gov/documents/2026/02/25/2026-03824/imposing-a-temporary-import-surcharge-to-address-fundamental-international-payments-problems",
+    "quote": "… I impose, for a period of 150 days, a temporary import surcharge of 10 percent ad valorem, as described below, on articles imported into the United States, effective February 24, 2026."
+   }
+  ]
+ },
+ {
+  "posts": [
+   "116109447886304328"
+  ],
+  "label": "All countries 15%",
+  "result": "stayed at 10%",
+  "outcome": "no",
+  "note": "The rate stayed at 10% until it ran out in July 2026.",
+  "due": "2026-02-21"
+ },
+ {
+  "posts": [
+   "116368854361048135"
+  ],
+  "label": "Iran’s arms suppliers 50%",
+  "result": "never came",
+  "outcome": "no",
+  "note": "No order was found.",
+  "due": "2026-04-08"
+ },
+ {
+  "posts": [
+   "116500111621281950",
+   "116534860307993853"
+  ],
+  "label": "EU cars 25%",
+  "result": "put off, never came",
+  "outcome": "no",
+  "note": "Six days later he gave the EU until July 4, 2026. No order was found.",
+  "due": "2026-05-08"
+ },
+ {
+  "posts": [
+   "116817320899062447"
+  ],
+  "label": "Digital taxers 100%",
+  "result": "only if they tax",
+  "outcome": "no",
+  "note": "Only if they tax American tech companies. No order was found."
+ },
+ {
+  "posts": [
+   "116960425128744506"
+  ],
+  "label": "Generic drugs 100%",
+  "result": "due August 2028",
+  "outcome": "open",
+  "note": "Not due until August 1, 2028.",
+  "due": "2028-08-01"
+ },
+ {
+  "posts": [
+   "117150758113256193"
+  ],
+  "label": "Canadian cars and steel 50%",
+  "result": "due January 1",
+  "outcome": "open",
+  "note": "Due on January 1, 2027.",
+  "due": "2027-01-01"
+ },
+ {
+  "posts": [
+   "117391801119298224"
+  ],
+  "label": "Medical devices",
+  "result": "due by the end of 2026",
+  "outcome": "open",
+  "note": "Due by the end of 2026. No order was found so far.",
+  "due": "2026-12-31"
+ },
+ {
+  "posts": [
+   "117603372250841698"
+  ],
+  "label": "Mexico doubled, over caravans",
+  "result": "caravans broke up",
+  "outcome": "no",
+  "note": "Only if Mexico didn’t stop the caravans. They broke up by early December."
+ }
+]

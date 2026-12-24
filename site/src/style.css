@@ -10,6 +10,9 @@
   --title: #0a3161;
   --selected: #0a3161;
   --series: #c4161c, #f2a600, #00997a, #7b3fb5;
+  --came: #00997a;
+  --partly: #f2a600;
+  --never: #c4161c;
   --heat: #fdf0f0, #f5b5b5, #e06a6a, #c4161c, #7d0a10;
 }
 @media (prefers-color-scheme: dark) {
@@ -24,6 +27,9 @@
     --title: #ffffff;
     --selected: #2f6fd6;
     --series: #e5484d, #d28e05, #00a888, #a56ddb;
+    --came: #00a888;
+    --partly: #d28e05;
+    --never: #e5484d;
     --heat: #2c1d1e, #641b1f, #a82429, #e5484d, #ffb9b9;
   }
 }
@@ -57,6 +63,30 @@ header .sub { margin-top: 2px; }
 .legend { height: 21px; overflow-x: auto; overflow-y: hidden; white-space: nowrap; scrollbar-width: none; }
 .key { white-space: nowrap; color: var(--ink); margin-right: 6px; }
 .key i { display: inline-block; width: 9px; height: 9px; margin-right: 5px; border-radius: 50%; }
+.threats { position: relative; margin: 8px 0; }
+.threats > svg { display: block; }
+.threat { cursor: pointer; outline: none; }
+.threat .hit { fill: transparent; }
+.threat text { fill: var(--ink); font-size: 12px; }
+.threat .what { font-weight: 600; }
+.threat .result, .threats .tick { fill: var(--ink-2); font-size: 12px; }
+.threats .month { stroke: var(--grid); }
+.threat { --mark: var(--ink-2); }
+.threat.as-said { --mark: var(--came); }
+.threat.partly { --mark: var(--partly); }
+.threat.no { --mark: var(--never); }
+.threat .said, .threat .end { fill: var(--mark); }
+.threat.open .said { fill: var(--page); stroke: var(--mark); }
+.threat .span { stroke: var(--mark); stroke-width: 2; }
+.threat.open .span { stroke-dasharray: 2 3; }
+.threat:is(.on, :focus-visible) text { text-decoration: underline; }
+#fade .from { stop-color: var(--never); }
+#fade .to { stop-color: var(--never); stop-opacity: 0; }
+.threat-key { display: flex; flex-wrap: wrap; gap: 2px 18px; margin-top: 8px; }
+.threat-key svg { margin-right: 5px; vertical-align: -1px; }
+.threat-key .threat { cursor: default; }
+.threat-tip.touch { width: min(480px, 100%); max-height: 360px; overflow-y: auto; }
+.threat-tip article { margin-top: 10px; padding-top: 6px; border-top: 1px solid var(--grid); font-size: 14px; }
 .sparks { margin-top: 8px; font-size: 14px; }
 .spark-row { display: grid; grid-template-columns: 84px 36px minmax(0, 1fr) 104px; gap: 12px; align-items: center; width: 100%; padding: 2px 0; border: 0; background: none; text-align: left; font-variant-numeric: tabular-nums; }
 .spark-row > :nth-child(2) { text-align: right; }

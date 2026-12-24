@@ -43,4 +43,7 @@ and, when a post is shown, the texts of its month (Washington time, same order) 
 
 `orders.json`: `orders` (date signed, title, `proclamation`, `url`) and `about` (lowercase word or phrase to indexes into `orders`). Texts are cached in `.orders-cache/`.
 
+`threats.json`: edited by hand, not generated. Tariffs he threatened in a post: `posts` (ids), `label`, `result` (what happened, in a few words), `outcome` (`as said`, `partly`, `no`, `open`), `note`,
+`due` (day he named), `end` (day the tariff began), `orders` (`url` as in `orders.json`, `quote` from its text), `source` (another link).
+
 URL parameter: `terms` (comma-separated, up to 4).

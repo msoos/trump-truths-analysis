@@ -38,6 +38,9 @@ export interface Orders {
   about: Record<string, number[]>;
 }
 
+/** Tariffs he announced, from a hand-edited file. `due` is the day he named, `end` the day the tariff began. */
+export interface Threat { posts: string[]; label: string; result: string; outcome: "as said" | "partly" | "no" | "open"; note: string; due?: string; end?: string; orders?: { url: string; quote?: string }[]; source?: string }
+
 export async function load<T>(name: string): Promise<T> {
   const res = await fetch(`./data/${name}.json`);
   if (!res.ok) throw new Error(`${name}.json: HTTP ${res.status}`);

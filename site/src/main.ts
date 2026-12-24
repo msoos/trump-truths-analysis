@@ -1,6 +1,7 @@
 import { el, fmt, heatmap, lines, sparkline } from "./charts";
-import { hasText, load, loadPosts, loadText, type Insights, type Orders, type Post, type Stats, type Term, type Words } from "./data";
+import { hasText, load, loadPosts, loadText, type Insights, type Orders, type Post, type Stats, type Term, type Threat, type Words } from "./data";
 import { dotPlot } from "./dots";
+import { threatPlot } from "./threats";
 
 const TOP: Record<string, number> = { words: 40, phrases: 20 };
 const INTERESTING = ["iran", "biden", "tariffs", "russia", "china", "crime", "dumocrats", "ukraine", "israel", "obama", "venezuela", "putin", "epstein", "elon", "zelenskyy"];
@@ -342,6 +343,38 @@ function excerpt(text: string, term: string): HTMLElement {
   return make("p", {}, from ? "… " : "", text.slice(from, at), m ? make("mark", {}, m[0]) : "", text.slice(end, to), to < text.length ? " …" : "");
 }
 
+function showThreats(threats: Threat[], all: Post[], { orders }: Orders, firstMonth: string) {
+  const start = Date.parse(`${firstMonth}-01T00:00:00Z`);
+  const days = Math.max(...all.map((p) => p.date - start)) / DAY + 1;
+  const at = (date: number) => ((date - start) / DAY + 0.5) / days;
+  const byId = new Map(all.map((p) => [p.id, p]));
+  const day = (date: string) => new Date(date).toLocaleDateString("en-US", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
+  const link = (href: string, text: string) => make("a", { href, target: "_blank", rel: "noopener" }, text);
+  const rows = threats.map((t) => ({ ...t, said: t.posts.map((id) => byId.get(id)!) })).sort((a, b) => a.said[0].created_at.localeCompare(b.said[0].created_at));
+
+  for (const o of ["as said", "partly", "no", "open"]) el(`count-${o.replace(" ", "-")}`).textContent = fmt(threats.filter((t) => t.outcome === o).length);
+
+  threatPlot("threats", rows.map((t) => ({
+    label: t.label, result: t.result, outcome: t.outcome, said: t.said.map((p) => at(p.date)),
+    due: t.due ? at(Date.parse(t.due)) : undefined, end: t.end ? at(Date.parse(t.end)) : undefined,
+    tip: (full) => {
+      const dates = [`Said ${t.said.map((p) => dayName(p.created_at)).join(" and ")}`, t.due && `for ${day(t.due)}`, t.end && `began ${day(t.end)}`].filter(Boolean).join(", ");
+      const head = [make("strong", {}, `${t.label}: ${t.result}`), make("p", { className: "sub" }, `${dates}. ${t.note} `,
+        ...(t.source ? [link(t.source, "Open the withdrawal")] : []))];
+      if (!full) return [...head, make("span", { className: "sub" }, `Click to read his ${t.said.length > 1 ? "posts" : "post"}${t.orders ? ` and the ${t.orders.length > 1 ? "orders" : "order"}` : ""}.`)];
+      return [...head, ...t.said.map((p) => {
+        const text = make("p", {}, "Loading…");
+        loadText(p).then((s) => { text.textContent = s; }, () => { text.textContent = "The post could not be loaded."; });
+        return make("article", {}, text, make("span", { className: "sub" }, `${dayName(p.created_at)}. `, link(`https://truthsocial.com/@realDonaldTrump/${p.id}`, "Open on Truth Social")));
+      }), ...(t.orders ?? []).map(({ url, quote }) => {
+        const order = orders.find((o) => o.url === url)!;
+        return make("article", {}, make("strong", {}, order.title), ...(quote ? [make("p", {}, quote)] : []),
+          make("span", { className: "sub" }, `${order.proclamation ? "Proclamation" : "Executive order"}, signed ${day(order.date)}. `, link(url, "Open in the Federal Register")));
+      })];
+    },
+  })), (narrow) => monthTicks(start, days, narrow ? 6 : 3));
+}
+
 function showTiming({ truths, weekday_hour }: Stats) {
   const byHour = HOURS.map((_, h) => sum(weekday_hour.map((d) => d[h])));
   const byDay = weekday_hour.map(sum);
@@ -361,6 +394,7 @@ try {
   showSource(insights);
   showWords(words, insights, posts, orders);
   showTiming(stats);
+  Promise.all([load<Threat[]>("threats"), posts, orders]).then(([t, all, o]) => showThreats(t, all, o, words.months[0]), () => { el("threats-section").hidden = true; });
 } catch (e) {
   console.error(e);
   el("error").textContent = "The data could not be loaded. The site has to be opened through a web server, not as a local file.";
