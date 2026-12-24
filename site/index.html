@@ -1,0 +1,172 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Frequency Analysis of Trump’s Truth Social Posts</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="/src/style.css">
+</head>
+<body>
+  <main>
+    <header>
+      <h1>Frequency Analysis of Trump’s Truth Social Posts</h1>
+      <p id="intro" class="sub">Words, timing and length of his posts in his second presidency.</p>
+    </header>
+    <p id="error" role="alert" hidden></p>
+
+    <div id="tiles" class="tiles"></div>
+
+    <section aria-labelledby="words-h">
+      <h2 id="words-h">What he talks about</h2>
+      <div class="controls">
+        <form id="compare" class="compare">
+          <input id="compare-term" type="search" placeholder="Compare with…" aria-label="Word or phrase to compare with" list="terms" autocomplete="off">
+          <datalist id="terms"></datalist>
+          <button class="plain">Add</button>
+        </form>
+        <div id="combos" class="combos"><span>Try</span></div>
+        <span id="compare-note" class="sub" role="status"></span>
+      </div>
+      <div id="chips" class="chips"></div>
+      <div class="grid">
+        <div class="detail">
+          <article class="card">
+            <h3>Interesting words</h3>
+            <p class="sub">A hand-picked list, by number of uses. Click one to see when and how he uses it.</p>
+            <div id="interesting" class="chart"></div>
+          </article>
+          <article class="card">
+            <h3 id="ranking-title"></h3>
+            <p id="ranking-sub" class="sub"></p>
+            <div class="controls">
+              <fieldset class="switch">
+                <legend class="visually-hidden">Show</legend>
+                <label><input type="radio" name="kind" value="words" checked><span>Words</span></label>
+                <label><input type="radio" name="kind" value="phrases"><span>Phrases</span></label>
+              </fieldset>
+              <input id="search" type="search" placeholder="Search" aria-label="Search words or phrases" autocomplete="off">
+              <label id="filler-label"><input id="filler" type="checkbox"> Include filler words (the, and, to)</label>
+            </div>
+            <div id="ranking" class="chart"></div>
+            <p id="no-match" class="sub" hidden></p>
+          </article>
+          <article class="card">
+            <h3>Words that stand out each month</h3>
+            <p class="sub">Words in far more posts than in other months. Click one to see its charts.</p>
+            <dl id="months" class="months"></dl>
+          </article>
+        </div>
+        <div class="side">
+          <div class="detail sticky">
+            <article class="card">
+              <h3 id="trend-title"></h3>
+              <p id="trend-sub" class="sub"></p>
+              <div id="trend" class="chart"></div>
+            </article>
+            <article class="card">
+              <h3 id="term-hours-title"></h3>
+              <p class="sub">Uses per 10,000 words he wrote in that hour, Washington time. Faded hours have little text.</p>
+              <div id="term-hours" class="chart"></div>
+            </article>
+          </div>
+        </div>
+        <article class="card wide">
+          <h3 id="examples-title"></h3>
+          <div id="examples"></div>
+        </article>
+      </div>
+    </section>
+
+    <section aria-labelledby="timing-h">
+      <h2 id="timing-h">When he posts</h2>
+      <div class="controls">
+        <fieldset class="switch">
+          <legend class="visually-hidden">Posts to count</legend>
+          <label><input type="radio" name="posts" value="own" checked><span>His own written posts</span></label>
+          <label><input type="radio" name="posts" value="all"><span>All posts</span></label>
+        </fieldset>
+        <span id="posts-note" class="sub"></span>
+      </div>
+      <div class="grid">
+        <article class="card">
+          <h3 id="hours-title"></h3>
+          <p class="sub">Posts by hour, Washington time</p>
+          <div id="hours" class="chart"></div>
+        </article>
+        <article class="card">
+          <h3 id="weekdays-title"></h3>
+          <p class="sub">Posts by weekday, Washington time</p>
+          <div id="weekdays" class="chart"></div>
+        </article>
+        <article class="card wide">
+          <h3 id="heatmap-title"></h3>
+          <p class="sub">Posts in each hour of the week, Washington time</p>
+          <div class="scroll"><div id="heatmap" class="chart"></div></div>
+        </article>
+        <article class="card wide">
+          <h3 id="monthly-title"></h3>
+          <p id="monthly-sub" class="sub"></p>
+          <div id="monthly" class="chart"></div>
+        </article>
+      </div>
+    </section>
+
+    <section aria-labelledby="length-h">
+      <h2 id="length-h">How long his posts are</h2>
+      <article class="card">
+        <h3 id="length-title"></h3>
+        <p class="sub">Posts by number of characters, links and signatures not counted. Each range is about twice as wide as the one before.</p>
+        <div id="lengths" class="chart"></div>
+      </article>
+    </section>
+
+    <section aria-labelledby="engagement-h">
+      <h2 id="engagement-h">What gets a reaction</h2>
+      <div class="controls">
+        <fieldset class="switch">
+          <legend class="visually-hidden">Reaction to count</legend>
+          <label><input type="radio" name="reaction" value="likes" checked><span>Likes</span></label>
+          <label><input type="radio" name="reaction" value="reposts"><span>Reposts</span></label>
+        </fieldset>
+        <span class="sub">Compared with his typical (median) post of the same month, which is 1×</span>
+      </div>
+      <div class="grid">
+        <article class="card">
+          <h3 id="most-title"></h3>
+          <p class="sub">Median post containing the word. Words in at least 40 posts.</p>
+          <div id="most" class="chart"></div>
+        </article>
+        <article class="card">
+          <h3 id="least-title"></h3>
+          <p class="sub">Median post containing the word. Words in at least 40 posts.</p>
+          <div id="least" class="chart"></div>
+        </article>
+        <article class="card wide">
+          <h3 id="reaction-length-title"></h3>
+          <p class="sub">Median post by number of characters</p>
+          <div id="reaction-length" class="chart"></div>
+        </article>
+      </div>
+    </section>
+
+    <section class="card about" aria-label="Data source">
+      <p class="sub">Data: <a href="https://ix.cnn.io/data/truth-social/truth_archive.json">CNN’s Truth Social archive</a>. <span id="updated"></span></p>
+      <details>
+        <summary>How the posts were filtered</summary>
+        <table><tbody id="steps"></tbody></table>
+        <p id="cuts"></p>
+        <p class="sub">The archive doesn’t mark replies, headlines or quotes. They are recognised from the text and links, so a few mistakes remain.
+        Download the <a href="./data/posts.json" download>final posts</a> or <a href="./data/removed.json" download>what the last three steps removed</a>.</p>
+      </details>
+    </section>
+
+    <footer class="sub">
+      <p><strong>Only his own words are counted.</strong> Reposts, replies, shared headlines, quotes of others, campaign templates,
+      “Complete and Total Endorsement” posts and his signature at the end of posts are left out.</p>
+      <p>All times are Washington time, even when he was elsewhere. “All posts” under “When he posts” includes everything since the inauguration.</p>
+    </footer>
+  </main>
+  <script type="module" src="/src/main.ts"></script>
+</body>
+</html>

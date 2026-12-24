@@ -1,0 +1,185 @@
+import * as echarts from "echarts/core";
+import { BarChart, HeatmapChart, LineChart } from "echarts/charts";
+import { AriaComponent, GridComponent, TooltipComponent, VisualMapComponent } from "echarts/components";
+import { LabelLayout } from "echarts/features";
+import { SVGRenderer } from "echarts/renderers";
+import type { EChartsCoreOption } from "echarts/core";
+
+echarts.use([BarChart, HeatmapChart, LineChart, AriaComponent, GridComponent, TooltipComponent, VisualMapComponent, LabelLayout, SVGRenderer]);
+
+export const fmt = (n: number, digits = 0) =>
+  n.toLocaleString("en-US", { minimumFractionDigits: digits, maximumFractionDigits: digits });
+
+export function el(id: string): HTMLElement {
+  const e = document.getElementById(id);
+  if (!e) throw new Error(`Missing #${id}`);
+  return e;
+}
+
+const css = (name: string) => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+
+function theme() {
+  return {
+    surface: css("--surface"), ink: css("--ink"), ink2: css("--ink-2"), grid: css("--grid"), axis: css("--axis"),
+    selected: css("--selected"),
+    series: css("--series").split(",").map((c) => c.trim()),
+    heat: css("--heat").split(",").map((c) => c.trim()),
+  };
+}
+type Theme = ReturnType<typeof theme>;
+
+const charts = new Map<string, { chart: echarts.ECharts; build: (t: Theme) => EChartsCoreOption }>();
+
+function draw(id: string, build: (t: Theme) => EChartsCoreOption): echarts.ECharts {
+  let entry = charts.get(id);
+  if (!entry) {
+    const chart = echarts.init(el(id), null, { renderer: "svg" });
+    new ResizeObserver(() => chart.resize()).observe(el(id));
+    entry = { chart, build };
+    charts.set(id, entry);
+  }
+  entry.build = build;
+  entry.chart.setOption(base(theme(), build), { notMerge: true });
+  return entry.chart;
+}
+
+function base(t: Theme, build: (t: Theme) => EChartsCoreOption): EChartsCoreOption {
+  return {
+    aria: { enabled: true },
+    animationDuration: 250,
+    animationDurationUpdate: 250,
+    textStyle: { fontFamily: "system-ui, -apple-system, 'Segoe UI', sans-serif", color: t.ink },
+    ...build(t),
+  };
+}
+
+type Tip = [value: string, label: string];
+
+matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => {
+  for (const { chart, build } of charts.values()) chart.setOption(base(theme(), build), { notMerge: true });
+});
+
+const tooltip = (t: Theme, content: (index: number) => Tip[], trigger: "item" | "axis" = "item") => ({
+  trigger,
+  axisPointer: { type: "line", lineStyle: { color: t.axis, type: "solid" } },
+  backgroundColor: t.surface,
+  borderColor: t.axis,
+  textStyle: { color: t.ink, fontSize: 13 },
+  confine: true,
+  formatter: (p: { dataIndex: number } | { dataIndex: number }[]) => {
+    const div = document.createElement("div");
+    for (const [value, label] of content((Array.isArray(p) ? p[0] : p).dataIndex)) {
+      const strong = document.createElement("strong");
+      strong.textContent = value;
+      const small = document.createElement("div");
+      small.textContent = label;
+      small.style.color = t.ink2;
+      div.append(strong, small);
+    }
+    return div;
+  },
+});
+
+const categoryAxis = (t: Theme, data: string[], extra: object = {}) => ({
+  type: "category", data, axisTick: { show: false }, axisLine: { lineStyle: { color: t.axis } },
+  axisLabel: { color: t.ink2, fontSize: 12, ...extra },
+});
+
+const valueAxis = (t: Theme) => ({
+  type: "value", splitNumber: 4, splitLine: { lineStyle: { color: t.grid } },
+  axisLabel: { color: t.ink2, fontSize: 12, formatter: (n: number) => fmt(n, Number.isInteger(n) ? 0 : 1) },
+});
+
+/** Evenly spaced labels that always include the first and the last. */
+export function endLabels(id: string, count: number) {
+  return {
+    showMinLabel: true, showMaxLabel: true, alignMinLabel: "left", alignMaxLabel: "right",
+    interval: (i: number) => {
+      const slot = Math.max(el(id).clientWidth - 60, 1) / count;
+      const step = [1, 2, 3, 4, 6, 12].find((s) => s * slot >= 70) ?? count;
+      const last = count - 1;
+      return i === 0 || i === last || (i % step === 0 && Math.min(i, last - i) * slot >= 95);
+    },
+  };
+}
+
+export interface Point { label: string; value: number; tip: Tip; faded?: boolean }
+
+export function columns(id: string, points: Point[], axisLabel: object = {}, opts: { color?: number; gap?: string; format?: (n: number) => string } = {}) {
+  const { color = 0, gap, format } = opts;
+  draw(id, (t) => ({
+    grid: { left: 4, right: 8, top: format ? 24 : 12, bottom: 4, containLabel: true },
+    tooltip: tooltip(t, (i) => [points[i].tip]),
+    xAxis: categoryAxis(t, points.map((p) => p.label), axisLabel),
+    yAxis: valueAxis(t),
+    series: [{
+      type: "bar", data: points.map((p) => ({ value: p.value, itemStyle: { opacity: p.faded ? 0.35 : 1 } })), barMaxWidth: gap ? undefined : 24, barCategoryGap: gap ?? "20%",
+      label: { show: !!format, position: "top", color: t.ink2, opacity: 1, fontSize: 12, formatter: (p: { dataIndex: number }) => format?.(points[p.dataIndex].value) },
+      itemStyle: { color: t.series[color], borderRadius: [4, 4, 0, 0] }, emphasis: { itemStyle: { color: "inherit", borderColor: t.ink, borderWidth: 1.5 } },
+    }],
+  }));
+}
+
+export function rankedBars(id: string, points: Point[], opts: { selected?: number; onSelect?: (index: number) => void; format?: (n: number) => string } = {}) {
+  const { selected, onSelect, format = fmt } = opts;
+  el(id).style.height = `${points.length * 24 + 16}px`;
+  const chart = draw(id, (t) => ({
+    grid: { left: 4, right: 56, top: 4, bottom: 4, containLabel: true },
+    tooltip: tooltip(t, (i) => [points[i].tip]),
+    xAxis: { type: "value", show: false },
+    yAxis: { ...categoryAxis(t, [], { color: t.ink2, fontSize: 13, interval: 0, width: 190, overflow: "truncate" }), data: points.map((p, i) => (i === selected ? { value: p.label, textStyle: { color: t.ink, fontWeight: "bold" } } : p.label)), inverse: true },
+    series: [{
+      type: "bar", barMaxWidth: 18, barCategoryGap: "20%", cursor: onSelect ? "pointer" : "default",
+      data: points.map((p, i) => ({ value: p.value, itemStyle: { color: i === selected ? t.selected : t.series[0] } })),
+      itemStyle: { borderRadius: [0, 4, 4, 0] }, emphasis: { itemStyle: { color: "inherit", borderColor: t.ink, borderWidth: 1.5 } },
+      label: { show: true, position: "right", color: t.ink2, opacity: 1, fontSize: 12, formatter: (p: { dataIndex: number }) => format(points[p.dataIndex].value) },
+    }],
+  }));
+  if (!onSelect) return;
+  const zr = chart.getZr();
+  zr.off("click");
+  zr.on("click", (e) => {
+    const i = chart.convertFromPixel({ yAxisIndex: 0 }, e.offsetY) as unknown as number;
+    if (i >= 0 && i < points.length) onSelect(i);
+  });
+  zr.off("mousemove");
+  zr.on("mousemove", () => zr.setCursorStyle("pointer"));
+}
+
+export interface Series { name: string; color: number; values: number[] }
+
+export function lines(id: string, labels: string[], series: Series[], tip: (index: number) => Tip[]) {
+  const several = series.length > 1;
+  draw(id, (t) => ({
+    grid: { left: 4, right: several ? 96 : 16, top: 12, bottom: 4, containLabel: true },
+    tooltip: tooltip(t, tip, "axis"),
+    xAxis: { ...categoryAxis(t, labels, endLabels(id, labels.length)), boundaryGap: false },
+    yAxis: valueAxis(t),
+    series: series.map((s) => ({
+      type: "line", name: s.name, data: s.values, symbol: "circle", symbolSize: 8, showSymbol: false,
+      color: t.series[s.color], lineStyle: { width: 2, cap: "round", join: "round" },
+      areaStyle: several ? undefined : { opacity: 0.12 }, itemStyle: { borderColor: t.surface, borderWidth: 2 },
+      endLabel: { show: several, formatter: s.name, color: t.ink2, fontSize: 12, width: 84, overflow: "truncate" },
+      labelLayout: { moveOverlap: "shiftY" },
+    })),
+  }));
+}
+
+export function heatmap(id: string, xs: string[], ys: string[], grid: number[][], tip: (x: number, y: number) => [string, string]) {
+  const cells = grid.flatMap((row, y) => row.map((v, x) => [x, y, v]));
+  const max = Math.max(...cells.map((c) => c[2]));
+  draw(id, (t) => ({
+    grid: { left: 4, right: 8, top: 4, bottom: 44, containLabel: true },
+    tooltip: tooltip(t, (i) => [tip(cells[i][0], cells[i][1])]),
+    xAxis: { ...categoryAxis(t, xs, { interval: 2 }), axisLine: { show: false } },
+    yAxis: { ...categoryAxis(t, ys), inverse: true, axisLine: { show: false } },
+    visualMap: {
+      min: 0, max, orient: "horizontal", left: 0, bottom: 0, itemWidth: 12, itemHeight: 140,
+      text: [`${fmt(max)} posts`, "0"], textStyle: { color: t.ink2, fontSize: 12 }, inRange: { color: t.heat },
+    },
+    series: [{
+      type: "heatmap", data: cells, itemStyle: { borderColor: t.surface, borderWidth: 2, borderRadius: 3 },
+      emphasis: { itemStyle: { borderColor: t.ink } },
+    }],
+  }));
+}
