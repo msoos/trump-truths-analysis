@@ -18,15 +18,16 @@ interface Plot {
   yTitle?: string;
   /** Room for yTitle and the labels of yTicks */
   left?: number;
+  /** Written to the right of each of yTicks, if there is room */
+  asides?: string[];
   tip: (index: number) => Node[];
   open: (index: number) => void;
 }
 
-const RIGHT = 8;
 const FONT = "system-ui, -apple-system, 'Segoe UI', sans-serif";
 const REACH = 14;
 
-export function dotPlot(id: string, { points, xTicks, yTicks, strip, note, xTitle, yTitle, left = 44, tip, open }: Plot) {
+export function dotPlot(id: string, { points, xTicks, yTicks, strip, note, xTitle, yTitle, left = 44, asides, tip, open }: Plot) {
   const top = strip ? 3 : 8, bottom = strip ? 19 : xTitle ? 44 : 24;
   const box = el(id);
   const canvas = document.createElement("canvas");
@@ -39,7 +40,8 @@ export function dotPlot(id: string, { points, xTicks, yTicks, strip, note, xTitl
   let hovered = -1;
   let touch = false;
 
-  const x = (at: number) => left + at * (box.clientWidth - left - RIGHT);
+  const right = () => (asides && box.clientWidth >= 900 ? 290 : 8);
+  const x = (at: number) => left + at * (box.clientWidth - left - right());
   const y = (at: number) => top + at * (box.clientHeight - top - bottom);
 
   const dotX = (d: Dot) => x(d.x) + (d.shift ?? 0);
@@ -60,12 +62,13 @@ export function dotPlot(id: string, { points, xTicks, yTicks, strip, note, xTitl
       c.strokeStyle = t.grid;
       c.beginPath();
       c.moveTo(left, at);
-      c.lineTo(width - RIGHT, at);
+      c.lineTo(width - right(), at);
       c.stroke();
       c.fillStyle = t.ink2;
       c.fillText(label, left - 6, at);
     }
     c.textAlign = "left";
+    if (right() > 8) asides!.forEach((text, i) => c.fillText(text, width - right() + 14, y(yTicks[i].at)));
     c.textBaseline = "alphabetic";
     for (const { at: position, label } of xTicks(narrow)) {
       const at = Math.round(x(position)) + 0.5;
@@ -89,7 +92,7 @@ export function dotPlot(id: string, { points, xTicks, yTicks, strip, note, xTitl
     }
     if (xTitle) {
       c.textAlign = "center";
-      c.fillText(xTitle, (left + width - RIGHT) / 2, height - 5);
+      c.fillText(xTitle, (left + width - right()) / 2, height - 5);
     }
 
     if (note) {

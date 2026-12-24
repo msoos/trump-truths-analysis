@@ -1,5 +1,5 @@
 import { el, fmt, heatmap, lines, sparkline } from "./charts";
-import { hasText, load, loadPosts, loadText, type Insights, type Orders, type Post, type Stats, type Term, type Threat, type Words } from "./data";
+import { hasText, load, loadPosts, loadText, type Insights, type Orders, type Person, type Post, type Stats, type Term, type Threat, type Words } from "./data";
 import { dotPlot } from "./dots";
 import { threatPlot } from "./threats";
 
@@ -375,6 +375,39 @@ function showThreats(threats: Threat[], all: Post[], { orders }: Orders, firstMo
   })), (narrow) => monthTicks(start, days, narrow ? 6 : 3));
 }
 
+function showPeople(people: Person[], all: Post[], firstMonth: string) {
+  const start = Date.parse(`${firstMonth}-01T00:00:00Z`);
+  const days = Math.max(...all.map((p) => p.date - start)) / DAY + 1;
+  const byId = new Map(all.map((p) => [p.id, p]));
+  const row = (i: number) => (i + 0.5) / people.length;
+  const dots = people.flatMap((person, i) => {
+    const sameDay: Record<number, number> = {};
+    return (["neutral", "harsh", "kind"] as const).flatMap((tone) => person[tone].map((id) => {
+      const post = byId.get(id)!;
+      sameDay[post.date] = (sameDay[post.date] ?? 0) + 1;
+      return { person, post, tone, x: ((post.date - start) / DAY + 0.5) / days, y: row(i), shift: 5 * (sameDay[post.date] - 1) };
+    }));
+  });
+  const link = (i: number) => `https://truthsocial.com/@realDonaldTrump/${dots[i].post.id}`;
+  el("people").style.height = `${people.length * 24 + 32}px`;
+  const highlight = dotPlot("people", {
+    points: dots,
+    xTicks: (narrow) => monthTicks(start, days, narrow ? 6 : 3),
+    yTicks: people.map((p, i) => ({ at: row(i), label: p.label })),
+    asides: people.map((p) => `“${p.quote}”`),
+    left: 78,
+    tip: (i) => {
+      const text = make("p", {}, "Loading…");
+      loadText(dots[i].post).then((s) => text.replaceWith(excerpt(s, dots[i].person.label)), () => { text.textContent = "The post could not be loaded."; });
+      return [make("strong", {}, `${dots[i].person.name}, ${dayName(dots[i].post.created_at)}`), text,
+        make("span", { className: "sub" }, make("a", { href: link(i), target: "_blank", rel: "noopener" }, "Open on Truth Social"))];
+    },
+    open: (i) => window.open(link(i), "_blank", "noopener"),
+  });
+  const of = (tone: string) => dots.flatMap((d, i) => (d.tone === tone ? [i] : []));
+  highlight([{ color: 0, dots: of("harsh") }, { color: 2, dots: of("kind") }]);
+}
+
 function showTiming({ truths, weekday_hour }: Stats) {
   const byHour = HOURS.map((_, h) => sum(weekday_hour.map((d) => d[h])));
   const byDay = weekday_hour.map(sum);
@@ -401,6 +434,7 @@ try {
   showSource(insights);
   showWords(words, insights, posts, orders);
   showTiming(stats);
+  Promise.all([load<Person[]>("people"), posts]).then(([p, all]) => showPeople(p, all, words.months[0]), () => { el("people-section").hidden = true; });
   Promise.all([load<Threat[]>("threats"), posts, orders]).then(([t, all, o]) => showThreats(t, all, o, words.months[0]), () => { el("threats-section").hidden = true; });
 } catch (e) {
   console.error(e);

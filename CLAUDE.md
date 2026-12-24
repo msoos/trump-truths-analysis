@@ -46,4 +46,6 @@ and, when a post is shown, the texts of its month (Washington time, same order) 
 `threats.json`: edited by hand, not generated. Tariffs he threatened in a post: `posts` (ids), `label`, `result` (what happened, in a few words), `outcome` (`came`, also if late; `partly`: lower or for fewer goods; `no`; `open`: not due yet), `note`,
 `due` (day he named), `end` (day the tariff began), `orders` (`url` as in `orders.json`, `quote` from its text), `source` (another link).
 
+`people.json`: edited by hand, not generated. People he names: `label` (short name), `quote` (his words), and the ids of the posts naming them in `kind`, `neutral`, `harsh`.
+
 URL parameter: `terms` (comma-separated, up to 4).
