@@ -6,8 +6,7 @@ const TOP: Record<string, number> = { words: 40, phrases: 20 };
 const INTERESTING = ["iran", "biden", "tariffs", "russia", "china", "crime", "dumocrats", "ukraine", "israel", "obama", "venezuela", "putin", "epstein", "elon", "zelenskyy"];
 const DAY = 86_400_000;
 const MAX_COMPARED = 4;
-// The site opens on the first one.
-const COMBOS = [["iran", "tariffs"], ["putin", "zelenskyy", "ukraine"], ["democrats", "dumocrats"], ["tariffs", "china", "canada"]];
+const START = ["iran", "tariffs"];
 const DAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
 const HOURS = Array.from({ length: 24 }, (_, h) => `${h % 12 || 12} ${h < 12 ? "am" : "pm"}`);
 
@@ -64,14 +63,13 @@ function showWords(data: Words, insights: Insights, posts: Promise<Post[]>, orde
   };
   const search = el("search") as HTMLInputElement;
   const filler = el("filler") as HTMLInputElement;
-  const compareTerm = el("compare-term") as HTMLInputElement;
   const months = data.months.map((m) => monthName(m));
   const key = (t: Term) => t.label.toLowerCase();
   const byKey = new Map([...terms.phrases, ...terms.words].map((t) => [key(t), t]));
   const lookup = (s: string) => byKey.get(s.trim().toLowerCase().replaceAll("’", "'"));
 
   const lookupAll = (list: string[]) => list.map(lookup).filter((t) => t !== undefined);
-  const inStart = lookupAll(COMBOS[0]);
+  const inStart = lookupAll(START);
   const start = inStart.length ? inStart : [terms.words.find((t) => !t.stop)!];
   const interesting = lookupAll(INTERESTING).sort((a, b) => b.count - a.count);
 
@@ -322,27 +320,10 @@ function showWords(data: Words, insights: Insights, posts: Promise<Post[]>, orde
   if (!compared.length) start.forEach(add);
   if (terms.phrases.includes(compared[0].term)) check("kind", "phrases");
 
-  el("terms").replaceChildren(...[...terms.words.filter((t) => !t.stop).slice(0, 300), ...terms.phrases].map((t) => make("option", { value: t.label })));
   el("clear").addEventListener("click", () => { compared = []; update(); });
   search.addEventListener("input", ranking);
   filler.addEventListener("change", ranking);
   onChange("kind", () => { search.value = ""; ranking(); });
-  el("compare").addEventListener("submit", (e) => {
-    e.preventDefault();
-    const term = lookup(compareTerm.value);
-    el("compare-note").textContent = !compareTerm.value.trim() ? "" : !term ? `No data for “${compareTerm.value.trim()}”. Check the spelling. Words used fewer than 5 times are left out.` : "";
-    if (!term) return;
-    add(term);
-    compareTerm.value = "";
-    update();
-  });
-  for (const found of COMBOS.map(lookupAll)) {
-    el("combos").append(make("button", { type: "button", className: "plain", onclick: () => {
-      compared = [];
-      found.forEach(add);
-      update();
-    } }, found.map((t) => t.label).join(", ")));
-  }
   showMonths();
   update();
   Promise.all([orders, posts]).then(([o, all]) => showOrders(o, all), () => {});

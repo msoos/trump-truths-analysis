@@ -100,10 +100,6 @@ a { color: inherit; }
 .chip { padding: 3px 0; border: 0; background: none; font-size: 14px; font-weight: 600; white-space: nowrap; }
 .chip > span { display: block; padding: 0 3px; }
 #clear { padding: 4px 0; border: 0; background: none; color: var(--ink-2); font-size: 14px; text-decoration: underline; }
-.combos { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
-.compare { display: flex; gap: 8px; }
-.compare input { width: 170px !important; }
-.plain { padding: 6px 12px; border: 1px solid var(--axis); border-radius: 6px; background: var(--surface); }
 .post { margin: 16px 0 0; font-size: 14px; overflow-wrap: anywhere; }
 .post p { margin: 0 0 4px; }
 :is(.post, .dot-tip) mark { background: none; color: inherit; font-weight: 700; text-decoration: underline 2px var(--accent); text-underline-offset: 3px; }
@@ -129,7 +125,6 @@ footer p { margin: 0 0 8px; }
   .interesting-card { order: 2; }
   .ranking-card { order: 3; }
   .months-card { order: 4; }
-  .compare-card { order: 5; }
   .examples-card { order: 6; }
   main { padding-top: 12px; }
   h1 { font-size: 20px; }
