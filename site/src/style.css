@@ -45,20 +45,21 @@ header .sub { margin-top: 6px; font-size: 16px; }
 .spark-row { display: grid; grid-template-columns: 84px 36px minmax(0, 1fr) 104px; gap: 12px; align-items: center; width: 100%; padding: 2px 0; border: 0; background: none; text-align: left; font-variant-numeric: tabular-nums; }
 .spark-row > :nth-child(2) { text-align: right; }
 .spark-row small { color: var(--ink-2); font-size: 12px; }
-.spark-row svg { width: 100%; height: 24px; overflow: visible; }
-.spark-row path { fill: none; stroke: var(--ink-2); stroke-width: 1.25; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
-.spark-row .dot { stroke: var(--accent); stroke-width: 5; stroke-linecap: round; }
+:is(.spark-row, .ranking) svg { width: 100%; height: 24px; overflow: visible; }
+:is(.spark-row, .ranking) path { fill: none; stroke: var(--ink-2); stroke-width: 1.25; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
+:is(.spark-row, .ranking) .dot { stroke: var(--accent); stroke-width: 5; stroke-linecap: round; }
 .spark-row .span { display: flex; justify-content: space-between; }
 button.spark-row:hover > :first-child { text-decoration: underline; }
-.spark-row.compared .line { stroke: var(--mark); stroke-width: 2; }
+button.compared .line { stroke: var(--mark); stroke-width: 2; }
 /* The shadow widens the fill without moving the text. */
 button.compared > :first-child, .months button.compared { background: var(--mark); color: var(--on-mark); border-radius: 2px; }
 button.compared > :first-child { justify-self: start; box-shadow: 0 0 0 3px var(--mark); }
-.ranking { margin-top: 12px; columns: 3; column-gap: 32px; font-size: 14px; }
-.ranking.phrases { columns: 2; }
-.ranking button { display: flex; justify-content: space-between; gap: 8px; width: 100%; padding: 2px 0; border: 0; background: none; text-align: left; break-inside: avoid; }
+.ranking { margin-top: 12px; columns: 2; column-gap: 32px; font-size: 14px; }
+.ranking.phrases { columns: 1; }
+.ranking button { display: grid; grid-template-columns: minmax(0, 1fr) 40px 84px; align-items: center; gap: 10px; width: 100%; padding: 2px 0; border: 0; background: none; text-align: left; break-inside: avoid; }
+.ranking.phrases button { grid-template-columns: minmax(0, 1fr) 40px 160px; }
 .ranking button > :first-child { min-width: 0; overflow-wrap: anywhere; }
-.ranking button > :last-child { color: var(--ink-2); font-variant-numeric: tabular-nums; }
+.ranking button > :nth-child(2) { color: var(--ink-2); text-align: right; font-variant-numeric: tabular-nums; }
 .ranking button:hover > :first-child { text-decoration: underline; }
 .lengths { width: 100%; max-width: 720px; margin-top: 12px; border-collapse: collapse; font-size: 14px; font-variant-numeric: tabular-nums; }
 .lengths th { color: var(--ink-2); font-weight: 400; text-align: left; }
@@ -120,8 +121,8 @@ footer p { margin: 0 0 8px; }
   .months-card { order: 4; }
   .hours-card { order: 5; }
   .examples-card { order: 6; }
-  .ranking { columns: 2; column-gap: 24px; }
-  .ranking.phrases { columns: 1; }
+  .ranking { columns: 1; }
+  .ranking button, .ranking.phrases button { grid-template-columns: minmax(0, 1fr) 40px 120px; }
   .spark-row { grid-template-columns: 84px 36px minmax(0, 1fr) 36px; }
   .spark-row small { display: none; }
   .trend-card .chart, .hours-card .chart { height: 200px; }

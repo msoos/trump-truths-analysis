@@ -1,7 +1,7 @@
 import { columns, el, endLabels, fmt, heatmap, lines, ratioBars, sparkline } from "./charts";
 import { load, type Insights, type Post, type Stats, type Term, type Timing, type Words } from "./data";
 
-const TOP: Record<string, number> = { words: 45, phrases: 30 };
+const TOP: Record<string, number> = { words: 40, phrases: 20 };
 const INTERESTING = ["iran", "biden", "tariffs", "russia", "china", "crime", "dumocrats", "ukraine", "israel", "obama", "venezuela", "putin", "epstein", "elon", "zelenskyy"];
 const MAX_COMPARED = 4;
 // The site opens on the first one.
@@ -192,7 +192,7 @@ function showWords(data: Words, insights: Insights, posts: Promise<Post[]>) {
 
     el("filler-label").hidden = kind === "phrases";
     el("ranking-title").textContent = query ? `${kind === "words" ? "Words" : "Phrases"} containing “${query}”` : `His top ${top.length} ${kind}`;
-    el("ranking-sub").textContent = "By number of uses. Click one for details.";
+    el("ranking-sub").textContent = "By number of uses. Each line shows use over time, scaled to its own peak. Click one for details.";
     el("ranking").hidden = top.length === 0;
     el("no-match").hidden = top.length > 0;
     el("no-match").textContent = kind === "words"
@@ -203,8 +203,13 @@ function showWords(data: Words, insights: Insights, posts: Promise<Post[]>) {
     const focused = el("ranking").contains(document.activeElement);
     el("ranking").className = `ranking ${kind}`;
     el("ranking").replaceChildren(...top.map((t) => markCompared(make("button", { type: "button", ariaPressed: String(t === compared[active].term),
-      title: `In ${fmt(t.truths)} posts`, onclick: () => { select(t); update(); } }, make("span", {}, t.label), make("span", {}, fmt(t.count))), t)));
+      title: `In ${fmt(t.truths)} posts`, onclick: () => { select(t); update(); } }, make("span", {}, t.label), make("span", {}, fmt(t.count)), trendLine(t)), t)));
     if (focused) el("ranking").querySelector<HTMLElement>('[aria-pressed="true"]')?.focus();
+  }
+
+  function trendLine(t: Term) {
+    const rates = months.map((_, i) => rate(t, i));
+    return sparkline(rates, argMax(rates));
   }
 
   function sparks() {
@@ -217,7 +222,7 @@ function showWords(data: Words, insights: Insights, posts: Promise<Post[]>) {
         const peak = argMax(rates);
         return markCompared(make("button", { type: "button", className: "spark-row", ariaPressed: String(t === compared[active].term),
           title: `${months[peak]}: used ${fmt(t.monthly[peak])} times`, onclick: () => { select(t); update(); } },
-          make("span", {}, t.label), make("span", {}, fmt(t.count)), sparkline(rates, peak),
+          make("span", {}, t.label), make("span", {}, fmt(t.count)), trendLine(t),
           make("span", {}, fmt(rates[peak], 1), make("small", {}, ` ${months[peak]}`))), t);
       }));
     if (focused) el("interesting").querySelector<HTMLElement>('[aria-pressed="true"]')?.focus();
