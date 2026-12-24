@@ -2,7 +2,7 @@ import { el, theme } from "./charts";
 
 /** Positions go from 0 to 1, from the top left. */
 export interface Dot { x: number; y: number }
-export interface Tick { at: number; label: string; strong?: boolean }
+export interface Tick { at: number; label: string }
 export interface Group { color: number; dots: number[] }
 
 interface Plot {
@@ -10,14 +10,20 @@ interface Plot {
   points: (Dot | null)[];
   xTicks: (narrow: boolean) => Tick[];
   yTicks: Tick[];
+  xTitle?: string;
+  yTitle?: string;
+  /** Room for yTitle and the labels of yTicks */
+  left?: number;
   tip: (index: number) => Node[];
   open: (index: number) => void;
 }
 
-const PAD = { left: 44, right: 8, top: 8, bottom: 24 };
+const RIGHT = 8;
+const FONT = "system-ui, -apple-system, 'Segoe UI', sans-serif";
 const REACH = 14;
 
-export function dotPlot(id: string, { points, xTicks, yTicks, tip, open }: Plot) {
+export function dotPlot(id: string, { points, xTicks, yTicks, xTitle, yTitle, left = 44, tip, open }: Plot) {
+  const top = 8, bottom = xTitle ? 44 : 24;
   const box = el(id);
   const canvas = document.createElement("canvas");
   const tooltip = document.createElement("div");
@@ -29,8 +35,8 @@ export function dotPlot(id: string, { points, xTicks, yTicks, tip, open }: Plot)
   let hovered = -1;
   let touch = false;
 
-  const x = (at: number) => PAD.left + at * (box.clientWidth - PAD.left - PAD.right);
-  const y = (at: number) => PAD.top + at * (box.clientHeight - PAD.top - PAD.bottom);
+  const x = (at: number) => left + at * (box.clientWidth - left - RIGHT);
+  const y = (at: number) => top + at * (box.clientHeight - top - bottom);
 
   function draw() {
     const t = theme(), width = box.clientWidth, height = box.clientHeight, narrow = width < 600;
@@ -38,20 +44,20 @@ export function dotPlot(id: string, { points, xTicks, yTicks, tip, open }: Plot)
     canvas.height = height * devicePixelRatio;
     const c = canvas.getContext("2d")!;
     c.scale(devicePixelRatio, devicePixelRatio);
-    c.font = "12px system-ui, -apple-system, 'Segoe UI', sans-serif";
+    c.font = `12px ${FONT}`;
     c.lineWidth = 1;
 
     c.textAlign = "right";
     c.textBaseline = "middle";
-    for (const { at: position, label, strong } of yTicks) {
+    for (const { at: position, label } of yTicks) {
       const at = Math.round(y(position)) + 0.5;
-      c.strokeStyle = strong ? t.ink2 : t.grid;
+      c.strokeStyle = t.grid;
       c.beginPath();
-      c.moveTo(PAD.left, at);
-      c.lineTo(width - PAD.right, at);
+      c.moveTo(left, at);
+      c.lineTo(width - RIGHT, at);
       c.stroke();
       c.fillStyle = t.ink2;
-      c.fillText(label, PAD.left - 6, at);
+      c.fillText(label, left - 6, at);
     }
     c.textAlign = "left";
     c.textBaseline = "alphabetic";
@@ -59,10 +65,25 @@ export function dotPlot(id: string, { points, xTicks, yTicks, tip, open }: Plot)
       const at = Math.round(x(position)) + 0.5;
       c.strokeStyle = t.axis;
       c.beginPath();
-      c.moveTo(at, height - PAD.bottom);
-      c.lineTo(at, height - PAD.bottom + 5);
+      c.moveTo(at, height - bottom);
+      c.lineTo(at, height - bottom + 5);
       c.stroke();
-      if (at + c.measureText(label).width < width) c.fillText(label, at, height - 5);
+      if (at + c.measureText(label).width < width) c.fillText(label, at, height - bottom + 19);
+    }
+
+    c.fillStyle = t.ink;
+    c.font = `600 13px ${FONT}`;
+    if (yTitle) {
+      c.save();
+      c.translate(12, (top + height - bottom) / 2);
+      c.rotate(-Math.PI / 2);
+      c.textAlign = "center";
+      c.fillText(yTitle, 0, 0);
+      c.restore();
+    }
+    if (xTitle) {
+      c.textAlign = "center";
+      c.fillText(xTitle, (left + width - RIGHT) / 2, height - 5);
     }
 
     const plot = (list: Iterable<number>, r: number) => {
@@ -115,8 +136,8 @@ export function dotPlot(id: string, { points, xTicks, yTicks, tip, open }: Plot)
     tooltip.classList.toggle("touch", touch);
     tooltip.replaceChildren(...tip(i));
     const px = x(points[i]!.x), py = y(points[i]!.y), w = tooltip.offsetWidth;
-    const left = px + 12 + w <= box.clientWidth ? px + 12 : px - 12 - w;
-    tooltip.style.left = `${Math.max(0, Math.min(left, box.clientWidth - w))}px`;
+    const tipLeft = px + 12 + w <= box.clientWidth ? px + 12 : px - 12 - w;
+    tooltip.style.left = `${Math.max(0, Math.min(tipLeft, box.clientWidth - w))}px`;
     tooltip.style.top = `${py + 12}px`;
   }
 

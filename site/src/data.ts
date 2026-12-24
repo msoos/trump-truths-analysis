@@ -17,14 +17,10 @@ export interface Words {
   phrases: { phrase: string; display: string; count: number; truths: number; monthly: number[]; posts: number[]; examples: number[] }[];
 }
 
-export interface Timing {
+export interface Stats {
   truths: number;
   /** [weekday, Monday first][hour] */
   weekday_hour: number[][];
-}
-
-export interface Stats {
-  timing: { own: Timing; all: Timing };
 }
 
 /** `ratio` compares the likes with the month's median post. `date` is a UTC midnight standing for the Washington date, `minute` the Washington time of day. */

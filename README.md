@@ -71,12 +71,12 @@ They work from the text only, so a few mistakes remain.
 ## Website data
 ```
 ./words.py 2nd-presidency-own-words.json site/public/data/words.json site/public/data/posts.json
-./stats.py 2nd-presidency-own-words.json 2nd-presidency.json site/public/data/stats.json
+./stats.py 2nd-presidency-own-words.json site/public/data/stats.json
 ./insights.py site/public/data/insights.json
 ```
 Word counts and lengths ignore links; word counts also ignore @handles.
-Hours, weekdays and months are in Washington time. The timing charts can also show all posts from step 1.
-Likes and reposts are compared with the median post of the same month, because typical counts vary about fivefold between months.
+Hours, weekdays and months are in Washington time.
+When a post is shown, its likes are compared with the median post of the same month, because typical counts vary about fivefold between months.
 
 ## Website
 Static site in `site/`: TypeScript, Vite and ECharts.

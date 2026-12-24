@@ -34,11 +34,11 @@ All times are converted from UTC to Washington time (`local_time` in `words.py`)
   `examples` (indexes into `posts.json`, most liked first)
 - `phrases` (2-4 words, used 20+ times, plus `SET_PHRASES`); fragments of a longer phrase are dropped
 
-`stats.json`: `timing.own` (final file) and `timing.all` (step 1 file), each with a weekday (Monday first) x hour grid.
+`stats.json`: weekday (Monday first) x hour grid of the final posts.
 
 `insights.json`: `source` (filter counts, shown on the site), `months` (up to 5 words that stand out, each in 5+ posts and twice as many as expected), `capitals` (share of words in ALL CAPS).
 `posts.json`: the final posts, only for download. The site loads `index.json` (one array each of `id`, `created_at`, `likes`,
 `length` in characters and `ratio` of likes to the month's median post, same order)
 and, when a post is shown, the texts of its month (Washington time, same order) from `texts/<month>.json`. `removed.json`: what steps 4-7 cut, for download.
 
-URL parameters: `terms` (comma-separated, up to 4) and `posts=all`.
+URL parameter: `terms` (comma-separated, up to 4).

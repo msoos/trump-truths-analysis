@@ -1,5 +1,5 @@
 import { el, fmt, heatmap, lines, sparkline } from "./charts";
-import { hasText, load, loadPosts, loadText, type Insights, type Post, type Stats, type Term, type Timing, type Words } from "./data";
+import { hasText, load, loadPosts, loadText, type Insights, type Post, type Stats, type Term, type Words } from "./data";
 import { dotPlot } from "./dots";
 
 const TOP: Record<string, number> = { words: 40, phrases: 20 };
@@ -69,7 +69,6 @@ const peakHours = (byHour: number[]) => [0, 12].flatMap((from) => {
   return high > 1.05 * next ? [from + half.indexOf(high)] : [];
 });
 const peakNames = (byHour: number[]) => peakHours(byHour).map((h) => HOURS[h]).join(" and ");
-const hourTotals = (t: Timing) => HOURS.map((_, h) => sum(t.weekday_hour.map((d) => d[h])));
 function showSource({ source }: Insights) {
   el("updated").textContent = `Last updated ${dayName(source.updated)}.`;
   el("steps").replaceChildren(...source.steps.map((s) => make("tr", {}, make("td", {}, s.label), make("td", {}, fmt(s.truths)))));
@@ -176,7 +175,7 @@ function showWords(data: Words, insights: Insights, posts: Promise<Post[]>) {
     const tip = (i: number) => {
       const post = all[i];
       const found = groups.findLast((g) => g.dots.includes(i));
-      const likes = post.likes === null ? "" : `${fmt(post.likes)} likes${post.ratio === null ? "" : `, ${fmt(post.ratio, post.ratio < 0.1 ? 2 : 1)}× his typical post that month`}. `;
+      const likes = post.likes === null ? "" : `${fmt(post.likes)} likes${post.ratio === null ? "" : `, ${fmt(post.ratio, post.ratio < 0.1 ? 2 : 1)} times his usual that month`}. `;
       const text = make("p", {}, "Loading…");
       // The delay keeps a sweep over the dots from loading every month.
       setTimeout(async () => {
@@ -196,20 +195,23 @@ function showWords(data: Words, insights: Insights, posts: Promise<Post[]>) {
       tip, open,
     })];
 
-    const shown = all.filter((p) => p.length && p.ratio);
+    const shown = all.filter((p) => p.length && p.likes);
     const scale = (low: number, high: number) => (v: number) => Math.max(0, Math.log(v / low) / Math.log(high / low));
     const x = scale(Math.min(...shown.map((p) => p.length)) / 1.1, Math.max(...shown.map((p) => p.length)) * 1.1);
-    // Lower ones are mostly posts archived before the likes came in. They would take up half of the chart.
-    const FLOOR = 0.1;
-    const y = scale(FLOOR, Math.max(...shown.map((p) => p.ratio!)) * 1.1);
+    // Lower ones are mostly posts archived before the likes came in. They would take up more than half of the chart.
+    const FLOOR = 1000;
+    const y = scale(FLOOR, Math.max(...shown.map((p) => p.likes!)) * 1.1);
     plots.push(dotPlot("reaction", {
-      points: all.map((p) => (p.length && p.ratio ? { x: x(p.length), y: 1 - y(p.ratio) } : null)),
-      xTicks: (narrow) => (narrow ? [10, 100, 1000] : [10, 30, 100, 300, 1000, 3000]).map((n) => ({ at: x(n), label: `${fmt(n)}${n === 10 ? " characters" : ""}` })),
-      yTicks: [FLOOR, 0.25, 0.5, 1, 2, 4, 8].map((r) => ({ at: 1 - y(r), label: `${r}×`, strong: r === 1 })),
+      points: all.map((p) => (p.length && p.likes ? { x: x(p.length), y: 1 - y(p.likes) } : null)),
+      xTicks: (narrow) => (narrow ? [10, 100, 1000] : [10, 30, 100, 300, 1000, 3000]).map((n) => ({ at: x(n), label: fmt(n) })),
+      yTicks: [FLOOR, 3000, 10_000, 30_000, 100_000].map((n) => ({ at: 1 - y(n), label: fmt(n) })),
+      xTitle: "Length of the post, in characters",
+      yTitle: "Likes",
+      left: 72,
       tip, open,
     }));
     const lengths = all.map((p) => p.length).filter((n) => n).sort((a, b) => a - b);
-    el("reaction-sub").textContent = `Half of his posts are under ${fmt(lengths[Math.floor(lengths.length / 2)])} characters; the longest has ${fmt(lengths[lengths.length - 1])}. Both scales are logarithmic; the ${shown.filter((p) => p.ratio! < FLOOR).length} posts below ${FLOOR}× are on the bottom line.`;
+    el("reaction-sub").textContent = `Half of his posts are under ${fmt(lengths[Math.floor(lengths.length / 2)])} characters; the longest has ${fmt(lengths[lengths.length - 1])}. Both scales are logarithmic; the ${shown.filter((p) => p.likes! < FLOOR).length} posts with under ${fmt(FLOOR)} likes are on the bottom line.`;
 
     el("dots-hint").textContent = matchMedia("(hover: hover)").matches ? "Point at a dot to read the post, click to open it." : "Tap a dot to read the post.";
     light = () => {
@@ -354,28 +356,16 @@ function excerpt(text: string, term: string): HTMLElement {
   return make("p", {}, from ? "… " : "", text.slice(from, at), m ? make("mark", {}, m[0]) : "", text.slice(end, to), to < text.length ? " …" : "");
 }
 
-function showTiming(stats: Stats) {
-  function render() {
-    const which = checked("posts") as "own" | "all";
-    const t: Timing = stats.timing[which];
-    const byHour = hourTotals(t);
-    const byDay = t.weekday_hour.map(sum);
-    el("posts-note").textContent = which === "own"
-      ? `${fmt(t.truths)} posts`
-      : `${fmt(t.truths)} posts, including reposts, headlines, endorsements and posts with only media or links`;
-
-    const peaks = peakNames(byHour);
-    el("heatmap-title").textContent = weekdayTitle(byDay) + (peaks && `; he posts most around ${peaks}`);
-    heatmap("heatmap", HOURS, DAYS.map((d) => d.slice(0, 3)), t.weekday_hour, {
-      cell: (h, d) => [`${fmt(t.weekday_hour[d][h])} posts`, `${DAYS[d]}, ${hourRange(h)}`],
-      column: (h) => [`${fmt(byHour[h])} posts`, `${hourRange(h)}, ${percent(byHour[h], t.truths)} of posts`],
-      row: (d) => [`${fmt(byDay[d])} posts`, `${DAYS[d]}, ${percent(byDay[d], t.truths)} of posts`],
-    });
-    setParam("posts", which === "all" ? "all" : null);
-  }
-  check("posts", new URLSearchParams(location.search).get("posts") ?? "own");
-  onChange("posts", render);
-  render();
+function showTiming({ truths, weekday_hour }: Stats) {
+  const byHour = HOURS.map((_, h) => sum(weekday_hour.map((d) => d[h])));
+  const byDay = weekday_hour.map(sum);
+  const peaks = peakNames(byHour);
+  el("heatmap-title").textContent = weekdayTitle(byDay) + (peaks && `; he posts most around ${peaks}`);
+  heatmap("heatmap", HOURS, DAYS.map((d) => d.slice(0, 3)), weekday_hour, {
+    cell: (h, d) => [`${fmt(weekday_hour[d][h])} posts`, `${DAYS[d]}, ${hourRange(h)}`],
+    column: (h) => [`${fmt(byHour[h])} posts`, `${hourRange(h)}, ${percent(byHour[h], truths)} of posts`],
+    row: (d) => [`${fmt(byDay[d])} posts`, `${DAYS[d]}, ${percent(byDay[d], truths)} of posts`],
+  });
 }
 
 try {

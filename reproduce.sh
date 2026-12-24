@@ -8,5 +8,5 @@ jq -f filter.jq 2nd-presidency.json > 2nd-presidency-original.json
 jq 'map(select(.content | test("complete\\s+(and|&)\\s+total\\s+(re-)?endorsement"; "i") | not))' 2nd-presidency-original.json > 2nd-presidency-no-endorsements.json
 ./own_words.py 2nd-presidency-no-endorsements.json 2nd-presidency-own-words.json site/public/data/removed.json
 ./words.py 2nd-presidency-own-words.json site/public/data/words.json site/public/data/posts.json
-./stats.py 2nd-presidency-own-words.json 2nd-presidency.json site/public/data/stats.json
+./stats.py 2nd-presidency-own-words.json site/public/data/stats.json
 ./insights.py site/public/data/insights.json
