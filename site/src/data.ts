@@ -14,7 +14,7 @@ export interface Words {
   month_words: number[];
   hour_words: number[];
   words: { word: string; display: string; count: number; truths: number; caps: number; stop: boolean; monthly: number[]; hourly: number[]; examples: number[] }[];
-  phrases: { phrase: string; count: number; truths: number; monthly: number[]; hourly: number[]; examples: number[] }[];
+  phrases: { phrase: string; display: string; count: number; truths: number; monthly: number[]; hourly: number[]; examples: number[] }[];
 }
 
 export interface Timing {

@@ -31,12 +31,12 @@ All times are converted from UTC to Washington time (`local_time` in `words.py`)
 - `words` (used 5+ times): `count`, `truths` (number containing it), `caps` (times in ALL CAPS),
   `stop` (common filler word; hidden by default), `monthly`, `hourly` (24 values),
   `examples` (indexes into `posts.json`, most liked first)
-- `phrases` (2-4 words, used 20+ times); fragments of a longer phrase are dropped
+- `phrases` (2-4 words, used 20+ times, plus `SET_PHRASES`); fragments of a longer phrase are dropped
 
 `stats.json`: `timing.own` (final file) and `timing.all` (step 1 file), each with a weekday (Monday first) x hour grid;
 `length` histogram in characters.
 
-`insights.json`: `source` (filter counts, shown on the site), `months` (words that stand out), `capitals` (share of words in ALL CAPS), `engagement` (ratio to the month's median post).
+`insights.json`: `source` (filter counts, shown on the site), `months` (up to 5 words that stand out, each in 5+ posts and twice as many as expected), `capitals` (share of words in ALL CAPS), `engagement` (ratio to the month's median post).
 `posts.json`: the final posts, loaded separately from the charts. `removed.json`: what steps 4-7 cut, for download.
 
 URL parameters: `terms` (comma-separated, up to 4) and `posts=all`.

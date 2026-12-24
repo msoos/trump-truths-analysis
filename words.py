@@ -20,10 +20,12 @@ said same say saying says see she should since so some someone something soon st
 theirs them themselves then there therefore these they thing things this those though through thus to together too took
 toward two under until up upon us very was way we well went were what whatever when where whether which while who whole
 whom whose why will with within without would yet you your yours yourself yourselves""".split())
+# Set phrases that start or end in a filler word or are longer than 4 words.
+SET_PHRASES = ["make america great again".split(), "thank you for your attention to this matter".split()]
 CONTRACTED_S = {"it", "that", "he", "she", "what", "there", "let", "who", "here", "where", "how", "one", "everyone"}
 
 MOJIBAKE = re.compile(r"[\u00c2-\u00f4][\u0080-\u00bf]+")
-TOKEN = re.compile(r"U\.S\.A\.?|U\.S\.?|[Rr][Ee]-[^\W\d_]+|[^\W\d_]+(?:'[^\W\d_]+)*")
+TOKEN = re.compile(r"MS-13|U\.S\.A\.?|U\.S\.?|[Rr][Ee]-[^\W\d_]+|[^\W\d_]+(?:'[^\W\d_]+)*")
 
 
 def unmangle(m):
@@ -60,6 +62,16 @@ def local_time(truth):
     return datetime.fromisoformat(truth["created_at"]).astimezone(WASHINGTON)
 
 
+def phrases_in(low):
+    """(start, end) of every phrase. Parts of a set phrase aren't phrases of their own."""
+    whole = [(i, i + len(s)) for s in SET_PHRASES for i in range(len(low) - len(s) + 1) if low[i:i + len(s)] == s]
+    yield from whole
+    for n in (2, 3, 4):
+        for i in range(len(low) - n + 1):
+            if not is_stop(low[i]) and not is_stop(low[i + n - 1]) and not any(a <= i and i + n <= b for a, b in whole):
+                yield i, i + n
+
+
 def drop_fragments(phrases):
     """Drop phrases that nearly always occur inside a longer one ("york times")."""
     longest = Counter()
@@ -74,6 +86,11 @@ def drop_fragments(phrases):
 
 def is_stop(w):
     return w in STOP or "'" in w
+
+
+def display(forms):
+    """The most common spelling, in ALL CAPS only if there is no other."""
+    return max(forms, key=lambda f: (not f.isupper(), forms[f]))
 
 
 def most_liked(posts, truths):
@@ -98,7 +115,7 @@ def main(src, dst, posts_dst):
     hourly, phrase_hourly = defaultdict(lambda: [0] * 24), defaultdict(lambda: [0] * 24)
     hour_words = [0] * 24
     month_words, month_truths = [0] * len(months), [0] * len(months)
-    phrases = Counter()
+    phrases, phrase_forms = Counter(), defaultdict(Counter)
     phrase_monthly = defaultdict(lambda: [0] * len(months))
 
     for index, t in enumerate(truths):
@@ -120,21 +137,20 @@ def main(src, dst, posts_dst):
                 caps[w] += len(form) > 1 and form.isupper()
                 seen.add(w)
             low = [w for _, w in toks]
-            for n in (2, 3, 4):
-                for i in range(len(low) - n + 1):
-                    g = low[i:i + n]
-                    if not is_stop(g[0]) and not is_stop(g[-1]):
-                        p = " ".join(g)
-                        phrases[p] += 1
-                        phrase_monthly[p][m] += 1
-                        phrase_hourly[p][h] += 1
-                        pseen.add(p)
+            for a, b in phrases_in(low):
+                p = " ".join(low[a:b])
+                phrases[p] += 1
+                phrase_forms[p][" ".join(form for form, _ in toks[a:b])] += 1
+                phrase_monthly[p][m] += 1
+                phrase_hourly[p][h] += 1
+                pseen.add(p)
         for w in seen:
             docs[w].append(index)
         for p in pseen:
             phrase_docs[p].append(index)
 
     phrases = drop_fragments({p: c for p, c in phrases.items() if c >= MIN_PHRASE})
+    phrases.pop("united states of america", None)  # already counted as "united states"
     out = {
         "source": {"truths": len(truths), "from": min(t["created_at"] for t in truths),
                    "to": max(t["created_at"] for t in truths),
@@ -145,7 +161,7 @@ def main(src, dst, posts_dst):
                    "caps": caps[w], "stop": is_stop(w), "monthly": monthly[w], "hourly": hourly[w],
                    "examples": most_liked(docs[w], truths)}
                   for w, c in sorted(count.items(), key=lambda x: (-x[1], x[0])) if c >= MIN_COUNT],
-        "phrases": [{"phrase": p, "count": c, "truths": len(phrase_docs[p]), "monthly": phrase_monthly[p], "hourly": phrase_hourly[p],
+        "phrases": [{"phrase": p, "display": display(phrase_forms[p]), "count": c, "truths": len(phrase_docs[p]), "monthly": phrase_monthly[p], "hourly": phrase_hourly[p],
                      "examples": most_liked(phrase_docs[p], truths)}
                     for p, c in sorted(phrases.items(), key=lambda x: (-x[1], x[0]))],
     }

@@ -17,8 +17,8 @@ def load(path):
     return json.load(open(path))
 
 
-def month_words(tokens, months):
-    """Words in unusually many posts of a month compared with all other months (log-likelihood).
+def month_words(tokens, months, names):
+    """Words in at least 5 posts of a month and twice as many as expected, ranked by log-likelihood.
     Counts posts, not uses, so one long post can't define a month."""
     posts = defaultdict(Counter)
     for toks, m in zip(tokens, months):
@@ -31,9 +31,14 @@ def month_words(tokens, months):
         for w, a in posts[m].items():
             b = total[w] - a
             ea, eb = (total[w] * n / len(months) for n in (size[m], len(months) - size[m]))
-            if a >= 4 and a > ea:
+            if a >= 5 and a >= 2 * ea:
                 scores[w] = a * log(a / ea) + (b * log(b / eb) if b else 0)
-        out.append({"month": m, "words": sorted(scores, key=lambda w: (-scores[w], w))[:6]})
+        ranked = []
+        for w in sorted(scores, key=lambda w: (-scores[w], w)):
+            name = next((n for n in names if w in n.split() and all(p in scores for p in n.split())), w)
+            if name not in ranked:
+                ranked.append(name)
+        out.append({"month": m, "words": ranked[:5]})
     return out
 
 
@@ -90,9 +95,14 @@ def main(dst):
     truths = load("2nd-presidency-own-words.json")
     tokens = [list(words(clean(t["content"]))) for t in truths]
     months = [local_time(t).strftime("%Y-%m") for t in truths]
+    stats = load("site/public/data/words.json")
+    count = {w["word"]: w["count"] for w in stats["words"]}
+    # Two words are shown as one if the rarer one mostly occurs in that phrase: Los Angeles, Supreme Court.
+    names = [p["phrase"] for p in stats["phrases"] if len(p["phrase"].split()) == 2
+             and p["count"] >= 0.6 * min(count[w] for w in p["phrase"].split())]
     source = pipeline(load("site/public/data/removed.json"))
     assert source["steps"][-1]["truths"] == len(truths)
-    out = {"source": source, "months": month_words(tokens, months), "capitals": capitals(tokens),
+    out = {"source": source, "months": month_words(tokens, months, names), "capitals": capitals(tokens),
            "engagement": {"likes": engagement(truths, tokens, months, "favourites_count"),
                           "reposts": engagement(truths, tokens, months, "reblogs_count")}}
     json.dump(out, open(dst, "w"), ensure_ascii=False, separators=(",", ":"))

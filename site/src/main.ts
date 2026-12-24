@@ -7,6 +7,7 @@ const MAX_COMPARED = 4;
 // The site opens on the first one.
 const COMBOS = [["iran", "tariffs"], ["putin", "zelenskyy", "ukraine"], ["democrats", "dumocrats"], ["tariffs", "china", "canada"]];
 const SPARSE_HOUR = 4000;
+const RARE = 100;
 const DAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
 const HOURS = Array.from({ length: 24 }, (_, h) => `${h % 12 || 12} ${h < 12 ? "am" : "pm"}`);
 
@@ -15,6 +16,7 @@ const argMax = (a: number[]) => a.indexOf(Math.max(...a));
 const percent = (n: number, total: number, digits = 1) => `${fmt((100 * n) / total, digits)}%`;
 const times = (n: number) => `${fmt(n, 2)}×`;
 const hourRange = (h: number) => `${HOURS[h]} to ${HOURS[(h + 1) % 24]}`;
+const blockName = (h: number, hours: number) => ((h + hours) % 12 ? `${h % 12 || 12}–${HOURS[h + hours]}` : `${HOURS[h]}–12`);
 const monthName = (m: string, month: "short" | "long" = "short") =>
   new Date(`${m}-15T00:00:00Z`).toLocaleDateString("en-US", { month, year: "numeric", timeZone: "UTC" });
 const dayName = (iso: string) =>
@@ -84,7 +86,7 @@ function showSummary(words: Words, stats: Stats, { source, capitals }: Insights)
 function showWords(data: Words, insights: Insights, posts: Promise<Post[]>) {
   const terms: Record<string, Term[]> = {
     words: data.words.map((w) => ({ ...w, label: w.display })),
-    phrases: data.phrases.map((p) => ({ ...p, label: p.phrase, stop: false })),
+    phrases: data.phrases.map((p) => ({ ...p, label: p.display, stop: false })),
   };
   const search = el("search") as HTMLInputElement;
   const filler = el("filler") as HTMLInputElement;
@@ -154,9 +156,10 @@ function showWords(data: Words, insights: Insights, posts: Promise<Post[]>) {
     }));
   }
 
+  const rate = (t: Term, i: number) => (10000 * t.monthly[i]) / data.month_words[i];
+
   function detail() {
     const { term, color } = compared[active];
-    const rate = (t: Term, i: number) => (10000 * t.monthly[i]) / data.month_words[i];
     el("trend-title").textContent = `${compared.map((c) => `“${c.term.label}”`).join(", ")} over time`;
     el("trend-sub").textContent = "Uses per 10,000 words he wrote that month."
       + (compared.length === 1 ? ` ${fmt(term.count)} uses in ${fmt(term.truths)} posts overall.` : "");
@@ -165,10 +168,16 @@ function showWords(data: Words, insights: Insights, posts: Promise<Post[]>) {
         [`${compared.length > 1 ? `${t.label}: ` : ""}${fmt(rate(t, i), 1)} per 10,000 words`, `${months[i]}, used ${fmt(t.monthly[i])} times`]));
 
     el("term-hours-title").textContent = `“${term.label}” by time of day`;
-    columns("term-hours", term.hourly.map((c, h) => {
-      const r = (10000 * c) / data.hour_words[h];
-      return { label: HOURS[h], value: r, faded: data.hour_words[h] < SPARSE_HOUR, tip: [`${fmt(r, 1)} per 10,000 words`, `${hourRange(h)}, used ${fmt(c)} times`] };
-    }), { interval: 2 }, { color });
+    const step = term.truths < RARE ? 4 : 1;
+    el("term-hours-sub").textContent = "Uses per 10,000 words he wrote at that time, Washington time. "
+      + (step > 1 ? `In 4-hour blocks, as only ${fmt(term.truths)} posts use it.` : "Faded hours have little text.");
+    columns("term-hours", Array.from({ length: 24 / step }, (_, i) => {
+      const h = i * step;
+      const uses = sum(term.hourly.slice(h, h + step)), written = sum(data.hour_words.slice(h, h + step));
+      const r = (10000 * uses) / written;
+      return { label: step > 1 ? blockName(h, step) : HOURS[h], value: r, faded: written < SPARSE_HOUR,
+        tip: [`${fmt(r, 1)} per 10,000 words`, `${HOURS[h]} to ${HOURS[(h + step) % 24]}, used ${fmt(uses)} times`] };
+    }), step > 1 ? { interval: 0, hideOverlap: true } : { interval: 2 }, { color, gap: step > 1 ? "20%" : undefined });
     void examples(term);
   }
 
@@ -188,23 +197,23 @@ function showWords(data: Words, insights: Insights, posts: Promise<Post[]>) {
     el("no-match").hidden = top.length > 0;
     el("no-match").textContent = kind === "words"
       ? "No match. Only words used at least 5 times are listed."
-      : "No match. Only phrases of 2 to 4 words used at least 20 times are listed.";
+      : "No match. Only phrases used at least 20 times are listed.";
     if (!top.length) return;
 
     termBars("ranking", top);
   }
 
-  function termBars(id: string, list: Term[]) {
+  function termBars(id: string, list: Term[], trends?: number[][]) {
     rankedBars(id, list.map((t) => ({
       label: t.label, value: t.count, tip: [`${fmt(t.count)} uses`, `“${t.label}”, in ${fmt(t.truths)} posts`],
-    })), { selected: list.indexOf(compared[active].term), onSelect: (i) => { select(list[i]); update(); } });
+    })), { trends, selected: list.indexOf(compared[active].term), onSelect: (i) => { select(list[i]); update(); } });
   }
 
   function update() {
     chips();
     detail();
     ranking();
-    termBars("interesting", interesting);
+    termBars("interesting", interesting, interesting.map((t) => months.map((_, i) => rate(t, i))));
     for (const { term, button } of monthButtons) button.classList.toggle("active", term === compared[active].term);
     setParam("terms", atStart() ? null : compared.map((c) => key(c.term)).join(","));
   }
@@ -326,7 +335,7 @@ function showEngagement(insights: Insights, words: Words, stats: Stats) {
     el("reaction-length-title").textContent = rising ? `Longer posts get more ${which}` : `${which === "likes" ? "Likes" : "Reposts"} by length of post`;
     columns("reaction-length", e.length.map((l, i) => ({
       label: rangeName(stats.length.bins[i]), value: l.ratio, tip: [`${times(l.ratio)} the ${which} of a typical post`, `Median of ${fmt(l.truths)} posts`],
-    })), { interval: 0, hideOverlap: true }, { gap: "2%", format: times });
+    })), { interval: 0, hideOverlap: true }, { gap: "2%", format: times, reference: 1 });
   }
   onChange("reaction", render);
   render();

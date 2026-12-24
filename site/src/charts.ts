@@ -110,14 +110,15 @@ export function endLabels(id: string, count: number) {
 
 export interface Point { label: string; value: number; tip: Tip; faded?: boolean }
 
-export function columns(id: string, points: Point[], axisLabel: object = {}, opts: { color?: number; gap?: string; format?: (n: number) => string } = {}) {
-  const { color = 0, gap, format } = opts;
+export function columns(id: string, points: Point[], axisLabel: object = {}, opts: { color?: number; gap?: string; format?: (n: number) => string; reference?: number } = {}) {
+  const { color = 0, gap, format, reference } = opts;
   draw(id, (t) => ({
     grid: { left: 4, right: 8, top: format ? 24 : 12, bottom: 4, containLabel: true },
     tooltip: tooltip(t, (i) => [points[i].tip]),
     xAxis: categoryAxis(t, points.map((p) => p.label), axisLabel),
-    yAxis: valueAxis(t),
+    yAxis: { ...valueAxis(t), show: !format },
     series: [{
+      markLine: reference === undefined ? undefined : referenceLine(t, { yAxis: reference }, "", "end"),
       type: "bar", data: points.map((p) => ({ value: p.value, itemStyle: { opacity: p.faded ? 0.35 : 1 } })), barMaxWidth: gap ? undefined : 24, barCategoryGap: gap ?? "20%",
       label: { show: !!format, position: "top", color: t.ink2, opacity: 1, fontSize: 12, formatter: (p: { dataIndex: number }) => format?.(points[p.dataIndex].value) },
       itemStyle: { color: t.series[color], borderRadius: [4, 4, 0, 0] }, emphasis: { itemStyle: { color: "inherit", borderColor: t.ink, borderWidth: 1.5 } },
@@ -125,20 +126,30 @@ export function columns(id: string, points: Point[], axisLabel: object = {}, opt
   }));
 }
 
-export function rankedBars(id: string, points: Point[], opts: { selected?: number; onSelect?: (index: number) => void; format?: (n: number) => string } = {}) {
-  const { selected, onSelect, format = fmt } = opts;
+export function rankedBars(id: string, points: Point[], opts: { selected?: number; onSelect?: (index: number) => void; format?: (n: number) => string; trends?: number[][] } = {}) {
+  const { selected, onSelect, format = fmt, trends } = opts;
+  const trendWidth = trends ? Math.round(el(id).clientWidth * 0.3) : 0;
+  const months = trends?.[0].length ?? 0;
   el(id).style.height = `${points.length * 24 + 16}px`;
   const chart = draw(id, (t) => ({
-    grid: { left: 4, right: 56, top: 4, bottom: 4, containLabel: true },
+    grid: [{ left: 4, right: 56 + trendWidth, top: 4, bottom: 4, containLabel: true }, { right: 4, width: trendWidth, top: 4, bottom: 4 }],
     tooltip: tooltip(t, (i) => [points[i].tip]),
-    xAxis: { type: "value", show: false },
-    yAxis: { ...categoryAxis(t, [], { color: t.ink2, fontSize: 13, interval: 0, width: 190, overflow: "truncate" }), data: points.map((p, i) => (i === selected ? { value: p.label, textStyle: { color: t.ink, fontWeight: "bold" } } : p.label)), inverse: true },
+    xAxis: [{ type: "value", show: false }, { type: "value", show: false, gridIndex: 1, min: 0, max: Math.max(months - 1, 1) }],
+    yAxis: [{ ...categoryAxis(t, [], { color: t.ink2, fontSize: 13, interval: 0, width: 190, overflow: "truncate" }), data: points.map((p, i) => (i === selected ? { value: p.label, textStyle: { color: t.ink, fontWeight: "bold" } } : p.label)), inverse: true },
+      { type: "value", show: false, gridIndex: 1, min: 0, max: points.length, inverse: true }],
     series: [{
       type: "bar", barMaxWidth: 18, barCategoryGap: "20%", cursor: onSelect ? "pointer" : "default",
       data: points.map((p, i) => ({ value: p.value, itemStyle: { color: i === selected ? t.selected : t.series[0] } })),
       itemStyle: { borderRadius: [0, 4, 4, 0] }, emphasis: { itemStyle: { color: "inherit", borderColor: t.ink, borderWidth: 1.5 } },
       label: { show: true, position: "right", color: t.ink2, opacity: 1, fontSize: 12, formatter: (p: { dataIndex: number }) => format(points[p.dataIndex].value) },
-    }],
+    }, ...(trends ?? []).map((values, row) => {
+      const peak = Math.max(...values);
+      return {
+        type: "line", xAxisIndex: 1, yAxisIndex: 1, silent: true, showSymbol: false, animation: false,
+        data: values.map((v, x) => [x, row + 0.88 - (0.76 * v) / peak]),
+        lineStyle: { width: 1.5, color: row === selected ? t.selected : t.ink2 },
+      };
+    })],
   }));
   if (!onSelect) return;
   const zr = chart.getZr();
