@@ -112,10 +112,23 @@ function showWords(data: Words, insights: Insights, posts: Promise<Post[]>) {
     else add(term);
   }
 
+  const seriesColor = (i: number) => getComputedStyle(document.documentElement).getPropertyValue("--series").split(",")[i].trim();
+
+  /** Marks a word in a list with the color of its line in the trend chart. */
+  function markCompared(button: HTMLButtonElement, term: Term) {
+    const found = compared.find((c) => c.term === term);
+    button.classList.toggle("compared", !!found);
+    if (found) {
+      button.style.setProperty("--mark", seriesColor(found.color));
+      button.style.setProperty("--on-mark", found.color === 1 ? "#191919" : "#ffffff");
+    }
+    return button;
+  }
+
   function chips() {
     el("chips").replaceChildren(...(compared.length < 2 ? [] : compared.map(({ term, color }, i) => {
       const dot = make("i");
-      dot.style.background = getComputedStyle(document.documentElement).getPropertyValue("--series").split(",")[color];
+      dot.style.background = seriesColor(color);
       return make("span", { className: i === active ? "chip active" : "chip" },
         make("button", { type: "button", onclick: () => { active = i; update(); } }, dot, term.label),
         make("button", { type: "button", ariaLabel: `Remove ${term.label}`, onclick: () => {
@@ -189,8 +202,8 @@ function showWords(data: Words, insights: Insights, posts: Promise<Post[]>) {
 
     const focused = el("ranking").contains(document.activeElement);
     el("ranking").className = `ranking ${kind}`;
-    el("ranking").replaceChildren(...top.map((t) => make("button", { type: "button", ariaPressed: String(t === compared[active].term),
-      title: `In ${fmt(t.truths)} posts`, onclick: () => { select(t); update(); } }, make("span", {}, t.label), make("span", {}, fmt(t.count)))));
+    el("ranking").replaceChildren(...top.map((t) => markCompared(make("button", { type: "button", ariaPressed: String(t === compared[active].term),
+      title: `In ${fmt(t.truths)} posts`, onclick: () => { select(t); update(); } }, make("span", {}, t.label), make("span", {}, fmt(t.count))), t)));
     if (focused) el("ranking").querySelector<HTMLElement>('[aria-pressed="true"]')?.focus();
   }
 
@@ -202,10 +215,10 @@ function showWords(data: Words, insights: Insights, posts: Promise<Post[]>) {
       ...interesting.map((t) => {
         const rates = months.map((_, i) => rate(t, i));
         const peak = argMax(rates);
-        return make("button", { type: "button", className: "spark-row", ariaPressed: String(t === compared[active].term),
+        return markCompared(make("button", { type: "button", className: "spark-row", ariaPressed: String(t === compared[active].term),
           title: `${months[peak]}: used ${fmt(t.monthly[peak])} times`, onclick: () => { select(t); update(); } },
           make("span", {}, t.label), make("span", {}, fmt(t.count)), sparkline(rates, peak),
-          make("span", {}, fmt(rates[peak], 1), make("small", {}, ` ${months[peak]}`)));
+          make("span", {}, fmt(rates[peak], 1), make("small", {}, ` ${months[peak]}`))), t);
       }));
     if (focused) el("interesting").querySelector<HTMLElement>('[aria-pressed="true"]')?.focus();
   }
@@ -215,7 +228,7 @@ function showWords(data: Words, insights: Insights, posts: Promise<Post[]>) {
     detail();
     ranking();
     sparks();
-    for (const { term, button } of monthButtons) button.classList.toggle("active", term === compared[active].term);
+    for (const { term, button } of monthButtons) markCompared(button, term);
     setParam("terms", atStart() ? null : compared.map((c) => key(c.term)).join(","));
   }
 

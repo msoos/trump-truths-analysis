@@ -50,15 +50,16 @@ header .sub { margin-top: 6px; font-size: 16px; }
 .spark-row .dot { stroke: var(--accent); stroke-width: 5; stroke-linecap: round; }
 .spark-row .span { display: flex; justify-content: space-between; }
 button.spark-row:hover > :first-child { text-decoration: underline; }
-.spark-row[aria-pressed="true"] { font-weight: 700; }
-.spark-row[aria-pressed="true"] .line { stroke: var(--ink); stroke-width: 2; }
+.spark-row.compared .line { stroke: var(--mark); stroke-width: 2; }
+/* The shadow widens the fill without moving the text. */
+button.compared > :first-child, .months button.compared { background: var(--mark); color: var(--on-mark); border-radius: 2px; }
+button.compared > :first-child { justify-self: start; box-shadow: 0 0 0 3px var(--mark); }
 .ranking { margin-top: 12px; columns: 3; column-gap: 32px; font-size: 14px; }
 .ranking.phrases { columns: 2; }
 .ranking button { display: flex; justify-content: space-between; gap: 8px; width: 100%; padding: 2px 0; border: 0; background: none; text-align: left; break-inside: avoid; }
 .ranking button > :first-child { min-width: 0; overflow-wrap: anywhere; }
 .ranking button > :last-child { color: var(--ink-2); font-variant-numeric: tabular-nums; }
 .ranking button:hover > :first-child { text-decoration: underline; }
-.ranking button[aria-pressed="true"] { font-weight: 700; }
 .lengths { width: 100%; max-width: 720px; margin-top: 12px; border-collapse: collapse; font-size: 14px; font-variant-numeric: tabular-nums; }
 .lengths th { color: var(--ink-2); font-weight: 400; text-align: left; }
 .lengths th, .lengths td { padding: 3px 0; white-space: nowrap; }
@@ -100,7 +101,6 @@ a { color: inherit; }
 .months dt { flex: 0 0 72px; color: var(--ink-2); }
 .months dd { margin: 0; display: flex; flex-wrap: wrap; gap: 2px 12px; }
 .months button { margin: 0 -5px; padding: 0 5px; border: 0; border-radius: 4px; background: none; }
-.months button.active { background: var(--selected); color: #ffffff; }
 .months button:hover { text-decoration: underline; }
 footer.sub { margin-top: 16px; max-width: 75ch; }
 footer p { margin: 0 0 8px; }
@@ -111,17 +111,24 @@ footer p { margin: 0 0 8px; }
 .sticky { position: sticky; top: 16px; }
 @media (max-width: 760px) {
   .grid { grid-template-columns: minmax(0, 1fr); }
-  /* Mixes the two columns, so that every list has something that reacts to a tap right above it. */
+  /* Flex, as a sticky grid item could not leave its row. The lists come first: what follows them changes height on a tap. */
+  .explore { display: flex; flex-direction: column; align-items: stretch; }
   .explore .detail, .explore .side { display: contents; }
   .trend-card { order: 1; }
   .interesting-card { order: 2; }
-  .hours-card { order: 3; }
-  .ranking-card { order: 4; }
-  .examples-card { order: 5; }
-  .months-card { order: 6; }
+  .ranking-card { order: 3; }
+  .months-card { order: 4; }
+  .hours-card { order: 5; }
+  .examples-card { order: 6; }
   .ranking { columns: 2; column-gap: 24px; }
   .ranking.phrases { columns: 1; }
   .spark-row { grid-template-columns: 84px 36px minmax(0, 1fr) 36px; }
   .spark-row small { display: none; }
   .trend-card .chart, .hours-card .chart { height: 200px; }
+}
+@media (max-width: 760px) and (min-height: 500px) {
+  .trend-card { position: sticky; top: 0; z-index: 1; margin: 0 -16px; padding: 8px 16px; background: var(--page); border-bottom: 1px solid var(--axis); }
+  .trend-card .chart { height: 130px; margin-top: 4px; }
+  .trend-card h3, .trend-card .sub { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+  .trend-card .sub { font-size: 12px; }
 }
