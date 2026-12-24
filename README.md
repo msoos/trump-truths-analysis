@@ -84,3 +84,10 @@ npm run dev
 npm run build
 ```
 `npm run build` writes the site to `site/dist/`, which can be hosted on any web server. It doesn't work opened as a local file.
+
+Pushes to `main` publish it to GitHub Pages (`.github/workflows/pages.yml`). This needs Settings > Pages > Source set to "GitHub Actions".
+
+## License
+The code is under the [MIT license](LICENSE). It doesn't cover the posts, in `truth_archive.json` and the files derived from it.
+
+Independent project, not affiliated with Donald Trump, Truth Social or CNN.
