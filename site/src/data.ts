@@ -32,7 +32,7 @@ export interface Stats {
 export interface Post { id: string; created_at: string; likes: number | null; text: string }
 
 export interface Ratio { word: string; ratio: number; truths: number }
-export interface Engagement { most: Ratio[]; least: Ratio[]; length: { ratio: number; truths: number }[] }
+export interface Engagement { most: Ratio[]; least: Ratio[]; words: number; length: { ratio: number; truths: number }[] }
 
 export interface Insights {
   source: { updated: string; steps: { label: string; truths: number }[]; headlines_cut: number; signatures_cut: number };

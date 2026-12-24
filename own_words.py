@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Steps 4-6: keep only his own words. Usage: ./own_words.py 2nd-presidency-no-endorsements.json 2nd-presidency-own-words.json removed.json"""
+"""Steps 4-7: keep only his own words (README.md explains each rule, removed.json lists every cut). Usage: ./own_words.py 2nd-presidency-no-endorsements.json 2nd-presidency-own-words.json removed.json"""
 import json, re, sys
 from collections import Counter
 
@@ -26,6 +26,13 @@ BREAK = re.compile(r"""(?<=[.!?…])(?<!\bJ\.)(?=['"“‘]?[A-Z][^.])
 LEAD_IN = re.compile(r"\b(here|today|now|tickets|facts|memorandum|proclamation|executive order|copy|below|book|go to|tribute|website|watch|live)\W*$", re.I)
 
 
+# Tom Homan: "..."
+SPEAKER_FIRST = re.compile(r"([^\"“”!?]{2,140}):\s*[\"“].+[\"”]\W*", re.S)
+# "..." Mark Levin
+SPEAKER_LAST = re.compile(r"[\"“][^\"“”]{40,}[\"”]\s*[-—–]?\s*([A-Z][^\"“”!?:]{3,70})")
+HIS = re.compile(r"\b(I|my|we|you|by President Donald J\. Trump)\b", re.I)
+
+
 def tokens(s):
     return {w for w in re.findall(r"[a-z0-9]+", re.sub(r"['’‘]", "", s.lower())) if len(w) > 3}
 
@@ -44,6 +51,13 @@ def is_headline(text, link, whole):
         return False
     shared = len(tokens(text) & slug)
     return text.endswith(":") or (whole and shared >= 4 and shared >= 0.5 * len(slug))
+
+
+def is_only_quote(text):
+    if is_quoted(text):
+        return True
+    m = SPEAKER_FIRST.fullmatch(text) or SPEAKER_LAST.fullmatch(text)
+    return bool(m) and not HIS.search(m[1])
 
 
 def split_headline(content):
@@ -96,11 +110,16 @@ def main(src, dst, removed_dst):
             if not has_words(text):
                 continue
         left["signatures"] += 1
+
+        if is_only_quote(LINK_AT_END.sub("", text).strip()):
+            log(t, "quote", text, True)
+            continue
+        left["quotes"] += 1
         kept.append({**t, "content": text})
 
     json.dump(kept, open(dst, "w"), ensure_ascii=False, indent=1)
     json.dump(removed, open(removed_dst, "w"), ensure_ascii=False, indent=1)
-    print(f"after headlines {left['headlines']}, templates {left['templates']}, signatures {left['signatures']}")
+    print(f"after headlines {left['headlines']}, templates {left['templates']}, signatures {left['signatures']}, quotes {left['quotes']}")
 
 
 if __name__ == "__main__":

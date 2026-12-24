@@ -1,4 +1,4 @@
-import { columns, el, endLabels, fmt, heatmap, lines, rankedBars } from "./charts";
+import { columns, el, endLabels, fmt, heatmap, lines, rankedBars, ratioBars } from "./charts";
 import { load, type Insights, type Post, type Stats, type Term, type Timing, type Words } from "./data";
 
 const TOP = 10;
@@ -12,7 +12,6 @@ const HOURS = Array.from({ length: 24 }, (_, h) => `${h % 12 || 12} ${h < 12 ? "
 
 const sum = (a: number[]) => a.reduce((x, y) => x + y, 0);
 const argMax = (a: number[]) => a.indexOf(Math.max(...a));
-const argMin = (a: number[]) => a.indexOf(Math.min(...a));
 const percent = (n: number, total: number, digits = 1) => `${fmt((100 * n) / total, digits)}%`;
 const times = (n: number) => `${fmt(n, 2)}×`;
 const hourRange = (h: number) => `${HOURS[h]} to ${HOURS[(h + 1) % 24]}`;
@@ -41,6 +40,25 @@ function setParam(name: string, value: string | null) {
   history.replaceState(null, "", url);
 }
 
+/** Names a busiest or quietest day only if it clearly stands out. */
+function weekdayTitle(byDay: number[]): string {
+  const [low, nextLow] = [...byDay].sort((a, b) => a - b);
+  const [high, nextHigh] = [...byDay].sort((a, b) => b - a);
+  const quiet = low < 0.95 * nextLow, busy = high > 1.05 * nextHigh;
+  const lowDay = DAYS[byDay.indexOf(low)], highDay = DAYS[byDay.indexOf(high)];
+  if (quiet && busy) return `${lowDay} is his quietest day, ${highDay} his busiest`;
+  if (quiet) return `${lowDay} is his quietest day`;
+  return busy ? `${highDay} is his busiest day` : "He posts about equally on all days";
+}
+
+/** Names every hour within 5% of the busiest, as ties are common. */
+function busiestHoursTitle(grid: number[][]): string {
+  const max = Math.max(...grid.flat());
+  const peaks = grid.flatMap((row, d) => row.flatMap((n, h) => (n >= 0.95 * max ? [`${DAYS[d]} ${HOURS[h]}`] : [])));
+  return peaks.length === 1 ? `His busiest hour of the week is ${peaks[0]}`
+    : `His busiest hours of the week: ${peaks.slice(0, -1).join(", ")} and ${peaks[peaks.length - 1]}`;
+}
+
 const peakHours = (byHour: number[]) => [argMax(byHour.slice(0, 12)), 12 + argMax(byHour.slice(12))];
 const hourTotals = (t: Timing) => HOURS.map((_, h) => sum(t.weekday_hour.map((d) => d[h])));
 const rangeName = (b: { from: number; to: number | null }) =>
@@ -50,7 +68,7 @@ function showSummary(words: Words, stats: Stats, { source, capitals }: Insights)
   const days = (Date.parse(words.source.to) - Date.parse(words.source.from)) / 86_400_000;
   const [am, pm] = peakHours(hourTotals(stats.timing.own));
   const facts = [
-    [`${fmt(words.source.truths / days, 1)} a day`, `${fmt(words.source.truths)} posts in his own words since ${dayName(words.source.from)}`],
+    [`${fmt(words.source.truths / days, 1)} a day`, `${fmt(words.source.truths)} original posts since the inauguration. With reposts and everything else, about ${fmt(stats.timing.all.truths / days)} a day`],
     [`${HOURS[am]} and ${HOURS[pm]}`, "his busiest hours, Washington time"],
     [`1 in ${fmt(1 / capitals.share)} words`, "is in ALL CAPS, not counting acronyms"],
     [`${fmt(stats.length.median)} characters`, `is his typical (median) post; the longest has ${fmt(stats.length.max)}`],
@@ -262,12 +280,10 @@ function showTiming(stats: Stats) {
     el("hours-title").textContent = `He posts most around ${HOURS[am]} and ${HOURS[pm]}`;
     columns("hours", byHour.map((c, h) => ({ label: HOURS[h], value: c, tip: [`${fmt(c)} posts`, `${hourRange(h)}, ${percent(c, t.truths)} of posts`] })), { interval: 2 });
 
-    el("weekdays-title").textContent = `${DAYS[argMin(byDay)]} is his quietest day, ${DAYS[argMax(byDay)]} his busiest`;
+    el("weekdays-title").textContent = weekdayTitle(byDay);
     columns("weekdays", byDay.map((c, d) => ({ label: DAYS[d].slice(0, 3), value: c, tip: [`${fmt(c)} posts`, `${DAYS[d]}, ${percent(c, t.truths)} of posts`] })), { interval: 0 }, { gap: "35%" });
 
-    const peaks = t.weekday_hour.map((d) => Math.max(...d));
-    const day = argMax(peaks);
-    el("heatmap-title").textContent = `His busiest hour of the week is ${DAYS[day]} at ${HOURS[argMax(t.weekday_hour[day])]}`;
+    el("heatmap-title").textContent = busiestHoursTitle(t.weekday_hour);
     heatmap("heatmap", HOURS, DAYS.map((d) => d.slice(0, 3)), t.weekday_hour,
       (h, d) => [`${fmt(t.weekday_hour[d][h])} posts`, `${DAYS[d]}, ${hourRange(h)}`]);
 
@@ -296,18 +312,20 @@ function showEngagement(insights: Insights, words: Words, stats: Stats) {
   function render() {
     const which = checked("reaction") as "likes" | "reposts";
     const e = insights.engagement[which];
-    const verb = which === "likes" ? "liked" : "reposted";
-    el("most-title").textContent = `Words in his most ${verb} posts`;
-    el("least-title").textContent = `Words in his least ${verb} posts`;
-    for (const id of ["most", "least"] as const) {
-      rankedBars(id, e[id].map((w) => ({
-        label: display.get(w.word) ?? w.word, value: w.ratio, tip: [`${fmt(w.ratio, 2)}× the ${which} of a typical post`, `Median of ${fmt(w.truths)} posts`],
-      })), { format: times });
-    }
+    const name = (w: { word: string }) => display.get(w.word) ?? w.word;
+    const top = e.most[0], bottom = e.least[e.least.length - 1];
+    el("reaction-words-title").textContent = `Posts with “${name(top)}” get the most ${which}, posts with “${name(bottom)}” the fewest`;
+    el("reaction-words-sub").textContent = `${times(top.ratio)} means a typical post with “${name(top)}” got ${fmt(100 * (top.ratio - 1))}% more ${which} than his typical post that month. `
+      + `Shown are the 10 highest and 10 lowest of ${fmt(e.words)} words found in 40 or more posts. Small differences mean little.`;
+    ratioBars("reaction-words", [...e.most, ...e.least].map((w) => ({
+      label: name(w), value: w.ratio, tip: [`${times(w.ratio)} the ${which} of a typical post`, `Median of ${fmt(w.truths)} posts`],
+    })), times);
+
     const ratios = e.length.map((l) => l.ratio);
-    el("reaction-length-title").textContent = `Posts of ${rangeName(stats.length.bins[argMax(ratios)]).toLowerCase()} characters get the most ${which}`;
+    const rising = Math.min(...ratios.slice(3)) > Math.max(...ratios.slice(0, 3));
+    el("reaction-length-title").textContent = rising ? `Longer posts get more ${which}` : `${which === "likes" ? "Likes" : "Reposts"} by length of post`;
     columns("reaction-length", e.length.map((l, i) => ({
-      label: rangeName(stats.length.bins[i]), value: l.ratio, tip: [`${fmt(l.ratio, 2)}× the ${which} of a typical post`, `Median of ${fmt(l.truths)} posts`],
+      label: rangeName(stats.length.bins[i]), value: l.ratio, tip: [`${times(l.ratio)} the ${which} of a typical post`, `Median of ${fmt(l.truths)} posts`],
     })), { interval: 0, hideOverlap: true }, { gap: "2%", format: times });
   }
   onChange("reaction", render);

@@ -83,7 +83,7 @@
       <div class="controls">
         <fieldset class="switch">
           <legend class="visually-hidden">Posts to count</legend>
-          <label><input type="radio" name="posts" value="own" checked><span>His own written posts</span></label>
+          <label><input type="radio" name="posts" value="own" checked><span>Original posts</span></label>
           <label><input type="radio" name="posts" value="all"><span>All posts</span></label>
         </fieldset>
         <span id="posts-note" class="sub"></span>
@@ -132,15 +132,10 @@
         <span class="sub">Compared with his typical (median) post of the same month, which is 1×</span>
       </div>
       <div class="grid">
-        <article class="card">
-          <h3 id="most-title"></h3>
-          <p class="sub">Median post containing the word. Words in at least 40 posts.</p>
-          <div id="most" class="chart"></div>
-        </article>
-        <article class="card">
-          <h3 id="least-title"></h3>
-          <p class="sub">Median post containing the word. Words in at least 40 posts.</p>
-          <div id="least" class="chart"></div>
+        <article class="card wide">
+          <h3 id="reaction-words-title"></h3>
+          <p id="reaction-words-sub" class="sub"></p>
+          <div id="reaction-words" class="chart"></div>
         </article>
         <article class="card wide">
           <h3 id="reaction-length-title"></h3>
@@ -157,13 +152,14 @@
         <table><tbody id="steps"></tbody></table>
         <p id="cuts"></p>
         <p class="sub">The archive doesn’t mark replies, headlines or quotes. They are recognised from the text and links, so a few mistakes remain.
-        Download the <a href="./data/posts.json" download>final posts</a> or <a href="./data/removed.json" download>what the last three steps removed</a>.</p>
+        Download the <a href="./data/posts.json" download>final posts</a> or <a href="./data/removed.json" download>what the last four steps removed</a>.</p>
       </details>
     </section>
 
     <footer class="sub">
-      <p><strong>Only his own words are counted.</strong> Reposts, replies, shared headlines, quotes of others, campaign templates,
-      “Complete and Total Endorsement” posts and his signature at the end of posts are left out.</p>
+      <p><strong>Only his own words are meant to be counted.</strong> Reposts, replies, shared headlines, quotes of others, campaign templates,
+      “Complete and Total Endorsement” posts and his signature at the end of posts are left out. The archive doesn’t say who wrote what,
+      so a few quotes and posts written by staff probably remain.</p>
       <p>All times are Washington time, even when he was elsewhere. “All posts” under “When he posts” includes everything since the inauguration.</p>
       <p>Independent project, not affiliated with Donald Trump, Truth Social or CNN.</p>
     </footer>

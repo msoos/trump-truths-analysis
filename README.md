@@ -13,7 +13,8 @@ quotes of others, campaign templates or his signature.
 | 3 | `2nd-presidency-no-endorsements.json` | 5,792 |
 | 4 | shared headlines and quotes removed | 4,610 |
 | 5 | templates removed | 4,545 |
-| 6 | `2nd-presidency-own-words.json` (signatures cut) | 4,545 |
+| 6 | signatures cut | 4,545 |
+| 7 | `2nd-presidency-own-words.json` (attributed quotes removed) | 4,347 |
 
 The source is [CNN's Truth Social archive](https://ix.cnn.io/data/truth-social/truth_archive.json), as of 2026-12-24.
 A newer download gives different counts.
@@ -52,7 +53,7 @@ Endorsements worded differently remain.
 jq 'map(select(.content | test("complete\\s+(and|&)\\s+total\\s+(re-)?endorsement"; "i") | not))' 2nd-presidency-original.json > 2nd-presidency-no-endorsements.json
 ```
 
-## 4-6. Only his own words
+## 4-7. Only his own words
 ```
 ./own_words.py 2nd-presidency-no-endorsements.json 2nd-presidency-own-words.json site/public/data/removed.json
 ```
@@ -61,6 +62,8 @@ jq 'map(select(.content | test("complete\\s+(and|&)\\s+total\\s+(re-)?endorsemen
    "Thank you!"), as are lead-ins like "Get your tickets:". Posts that are entirely in quotation marks are dropped.
 5. **Templates.** Drops the state-by-state "Early Voting, in-person, is UNDERWAY NOW" and "I will be doing a TeleRally, LIVE" posts.
 6. **Signatures.** Cuts "President DONALD J. TRUMP", "President DJT" and variants from the end of posts.
+7. **Attributed quotes.** Drops posts that, once the signature is cut, are only a quote with its speaker: `Tom Homan: "…"` or
+   `"…" Mark Levin`. Quotes he comments on are kept.
 
 These steps also repair broken encoding and drop HTML. Everything they removed is in `removed.json` with the reason.
 They work from the text only, so a few mistakes remain.

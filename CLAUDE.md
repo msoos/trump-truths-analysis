@@ -5,7 +5,7 @@ Donald Trump's Truth Social posts, filtered with `jq`.
 ## Files
 Filter steps, their `jq` commands and counts are in `README.md`; keep it and `reproduce.sh` in sync when a filter changes.
 `truth_archive.json` is the source: don't modify it. Analyse `2nd-presidency-own-words.json`.
-`own_words.py` does steps 4-6; after changing its rules, check `site/public/data/removed.json` for his own words cut by mistake.
+`own_words.py` does steps 4-7; after changing its rules, check `site/public/data/removed.json` for his own words cut by mistake.
 
 ## Format
 Array of objects, newest first, unique ids: `id`, `created_at` (UTC, ISO 8601 with ms), `content`, `url`,
@@ -37,6 +37,6 @@ All times are converted from UTC to Washington time (`local_time` in `words.py`)
 `length` histogram in characters.
 
 `insights.json`: `source` (filter counts, shown on the site), `months` (words that stand out), `capitals` (share of words in ALL CAPS), `engagement` (ratio to the month's median post).
-`posts.json`: the final posts, loaded separately from the charts. `removed.json`: what steps 4-6 cut, for download.
+`posts.json`: the final posts, loaded separately from the charts. `removed.json`: what steps 4-7 cut, for download.
 
 URL parameters: `terms` (comma-separated, up to 4) and `posts=all`.

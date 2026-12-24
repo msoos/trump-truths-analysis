@@ -65,7 +65,7 @@ def engagement(truths, tokens, months, field):
             by_word[w].append(ratio)
     ranked = sorted(({"word": w, "ratio": round(median(r), 3), "truths": len(r)} for w, r in by_word.items() if len(r) >= 40),
                     key=lambda x: (-x["ratio"], x["word"]))
-    return {"most": ranked[:10], "least": ranked[-10:],
+    return {"most": ranked[:10], "least": ranked[-10:], "words": len(ranked),
             "length": [{"ratio": round(median(by_length[i]), 3), "truths": len(by_length[i])} for i in range(len(LENGTH_EDGES))]}
 
 
@@ -78,7 +78,8 @@ def pipeline(removed):
     dropped = Counter(r["reason"] for r in removed if r["post_dropped"])
     for reason, label in (("headline or quote", "Without shared headlines and quotes of others"),
                           ("template", "Without early voting and TeleRally templates"),
-                          ("signature", "Signatures cut from the end")):
+                          ("signature", "Signatures cut from the end"),
+                          ("quote", "Without posts that only quote somebody by name")):
         steps.append((label, steps[-1][1] - dropped[reason]))
     return {"updated": max(t["created_at"] for t in archive), "steps": [{"label": l, "truths": n} for l, n in steps],
             "headlines_cut": sum(r["reason"] == "headline or quote" and not r["post_dropped"] for r in removed),
