@@ -270,7 +270,7 @@ function showWords(data: Words, insights: Insights, posts: Promise<Post[]>, orde
     el("ranking").className = `ranking ${kind}`;
     el("ranking").replaceChildren(...top.map((t) => markCompared(make("button", { type: "button", ariaPressed: String(isOn(t)),
       title: `In ${fmt(t.truths)} posts`, onclick: () => toggle(t) }, make("span", {}, t.label), make("span", {}, fmt(t.count)), trendLine(t)), t)));
-    if (focused >= 0) (el("ranking").children[focused] as HTMLElement | undefined)?.focus();
+    if (focused >= 0) (el("ranking").children[focused] as HTMLElement | undefined)?.focus({ preventScroll: true });
   }
 
   function trendLine(t: Term) {
@@ -291,7 +291,7 @@ function showWords(data: Words, insights: Insights, posts: Promise<Post[]>, orde
           make("span", {}, t.label), make("span", {}, fmt(t.count)), trendLine(t),
           make("span", {}, fmt(rates[peak], 1), make("small", {}, ` ${months[peak]}`))), t);
       }));
-    if (focused >= 0) (el("interesting").children[focused] as HTMLElement | undefined)?.focus();
+    if (focused >= 0) (el("interesting").children[focused] as HTMLElement | undefined)?.focus({ preventScroll: true });
   }
 
   function update() {

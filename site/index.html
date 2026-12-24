@@ -16,9 +16,11 @@
     <p id="error" role="alert" hidden></p>
 
     <section aria-label="Every post" class="first">
-      <p class="sub">Each dot is one of <strong>his original posts</strong>, by date and Washington time. <span id="dots-legend"></span> <span id="dots-hint"></span></p>
+      <p class="sub">Each dot is one of <strong>his original posts</strong>, by date and Washington time. <span id="dots-hint"></span></p>
+      <p id="dots-legend" class="sub legend"></p>
       <div id="dots" class="dots"></div>
-      <p id="orders-text" class="sub orders-text" hidden>Below, each dot is an <strong>executive order or proclamation</strong>, on the day he signed it. <span id="orders-legend"></span></p>
+      <p id="orders-text" class="sub orders-text" hidden>Below, each dot is an <strong>executive order or proclamation</strong>, on the day he signed it.</p>
+      <p id="orders-legend" class="sub legend"></p>
       <div id="orders" class="dots orders" hidden></div>
     </section>
 
@@ -45,14 +47,14 @@
             <div id="ranking" class="ranking"></div>
             <p id="no-match" class="sub" hidden></p>
           </article>
-          <article id="examples-card" class="card examples-card">
-            <h3 id="examples-title"></h3>
-            <div id="examples"></div>
-          </article>
           <article class="card months-card">
             <h3>Words that stand out each month</h3>
             <p class="sub">Words in an unusually large share of that month’s posts. Click one to add it.</p>
             <dl id="months" class="months"></dl>
+          </article>
+          <article id="examples-card" class="card examples-card">
+            <h3 id="examples-title"></h3>
+            <div id="examples"></div>
           </article>
         </div>
         <div class="side">
@@ -85,7 +87,8 @@
 
     <section aria-labelledby="reaction-h">
       <h2 id="reaction-h">Length and likes</h2>
-      <p class="sub">The same posts: further right is longer, higher up has more likes. <span id="reaction-sub"></span> <span id="reaction-legend"></span></p>
+      <p class="sub">The same posts: further right is longer, higher up has more likes. <span id="reaction-sub"></span></p>
+      <p id="reaction-legend" class="sub legend"></p>
       <div id="reaction" class="dots reaction"></div>
     </section>
 

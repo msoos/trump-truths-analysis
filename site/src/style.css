@@ -53,6 +53,8 @@ header .sub { margin-top: 2px; }
 .dot-tip:not(.touch) a { display: none; }
 .dot-tip p { margin: 4px 0; }
 .dot-tip .sub { font-size: 13px; }
+/* Always one line, also with nothing picked, so that picking a word never moves the page. */
+.legend { height: 21px; overflow-x: auto; overflow-y: hidden; white-space: nowrap; scrollbar-width: none; }
 .key { white-space: nowrap; color: var(--ink); margin-right: 6px; }
 .key i { display: inline-block; width: 9px; height: 9px; margin-right: 5px; border-radius: 50%; }
 .sparks { margin-top: 8px; font-size: 14px; }
@@ -92,8 +94,9 @@ a { color: inherit; }
 .about table { margin: 12px 0; border-collapse: collapse; }
 .about td { padding: 4px 24px 4px 0; border-bottom: 1px solid var(--grid); }
 .about td:last-child { padding-right: 0; text-align: right; font-variant-numeric: tabular-nums; }
+.trend-card .sub { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 .picked { display: flex; align-items: center; gap: 12px; min-height: 30px; margin-bottom: 4px; }
-.chips { display: flex; flex-wrap: wrap; flex: 1; align-items: center; gap: 4px 10px; min-width: 0; padding: 0 3px; }
+.chips { display: flex; flex: 1; overflow-x: auto; scrollbar-width: none; align-items: center; gap: 4px 10px; min-width: 0; padding: 0 3px; }
 .chip { padding: 3px 0; border: 0; background: none; font-size: 14px; font-weight: 600; white-space: nowrap; }
 .chip > span { display: block; padding: 0 3px; }
 #clear { padding: 4px 0; border: 0; background: none; color: var(--ink-2); font-size: 14px; text-decoration: underline; }
@@ -139,8 +142,6 @@ footer p { margin: 0 0 8px; }
 @media (max-width: 760px) and (min-height: 500px) {
   .trend-card { position: sticky; top: 0; z-index: 1; margin: 0 -16px; padding: 8px 16px; background: var(--page); border-bottom: 1px solid var(--axis); }
   .trend-card .chart { height: 130px; margin-top: 4px; }
-  .chips { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
   .picked { min-height: 34px; margin-bottom: 0; }
-  .trend-card .sub { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
   .trend-card .sub { font-size: 12px; }
 }
