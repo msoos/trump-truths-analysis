@@ -64,12 +64,7 @@ const hourTotals = (t: Timing) => HOURS.map((_, h) => sum(t.weekday_hour.map((d)
 const rangeName = (b: { from: number; to: number | null }) =>
   b.to === null ? `${fmt(b.from)}+` : b.from === 1 ? `Under ${b.to + 1}` : `${fmt(b.from)}–${fmt(b.to)}`;
 
-function showSummary(words: Words, stats: Stats, { source, capitals }: Insights) {
-  const days = (Date.parse(words.source.to) - Date.parse(words.source.from)) / 86_400_000;
-  const peaks = peakNames(hourTotals(stats.timing.own));
-  el("summary").textContent = `He writes ${fmt(words.source.truths / days, 1)} original posts a day (about ${fmt(stats.timing.all.truths / days)} with reposts and everything else), `
-    + `typically ${fmt(stats.length.median)} characters long${peaks && `, most often around ${peaks} Washington time`}, with 1 word in ${fmt(1 / capitals.share)} in ALL CAPS.`;
-
+function showSource({ source }: Insights) {
   el("updated").textContent = `Last updated ${dayName(source.updated)}.`;
   el("steps").replaceChildren(...source.steps.map((s) => make("tr", {}, make("td", {}, s.label), make("td", {}, fmt(s.truths)))));
   el("cuts").textContent = `${fmt(source.signatures_cut)} signatures and ${source.headlines_cut} headlines were cut from posts that were kept.`;
@@ -346,7 +341,7 @@ try {
   const posts = load<Post[]>("posts");
   posts.catch(() => {});
   const [words, stats, insights] = await Promise.all([load<Words>("words"), load<Stats>("stats"), load<Insights>("insights")]);
-  showSummary(words, stats, insights);
+  showSource(insights);
   showWords(words, insights, posts);
   showTiming(stats);
   showLengths(stats, insights);

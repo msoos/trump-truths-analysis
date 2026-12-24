@@ -41,7 +41,6 @@ header .sub { margin-top: 6px; font-size: 16px; }
 .card { min-width: 0; }
 .chart { height: 280px; margin-top: 8px; }
 .heatmap { height: 360px; }
-.summary { max-width: 62ch; margin: 20px 0 0; font-size: 20px; }
 .sparks { margin-top: 8px; font-size: 14px; }
 .spark-row { display: grid; grid-template-columns: 84px 36px minmax(0, 1fr) 104px; gap: 12px; align-items: center; width: 100%; padding: 2px 0; border: 0; background: none; text-align: left; font-variant-numeric: tabular-nums; }
 .spark-row > :nth-child(2) { text-align: right; }
