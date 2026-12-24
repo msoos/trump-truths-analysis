@@ -51,24 +51,6 @@ function monthTicks(start: number, days: number, step: number) {
   }
 }
 
-/** Names a busiest or quietest day only if it clearly stands out. */
-function weekdayTitle(byDay: number[]): string {
-  const [low, nextLow] = [...byDay].sort((a, b) => a - b);
-  const [high, nextHigh] = [...byDay].sort((a, b) => b - a);
-  const quiet = low < 0.95 * nextLow, busy = high > 1.05 * nextHigh;
-  const lowDay = DAYS[byDay.indexOf(low)], highDay = DAYS[byDay.indexOf(high)];
-  if (quiet && busy) return `${lowDay} is his quietest day, ${highDay} his busiest`;
-  if (quiet) return `${lowDay} is his quietest day`;
-  return busy ? `${highDay} is his busiest day` : "He posts about equally on all days";
-}
-
-/** The busiest morning and afternoon hours, each only if it clearly stands out. */
-const peakHours = (byHour: number[]) => [0, 12].flatMap((from) => {
-  const half = byHour.slice(from, from + 12);
-  const [high, next] = [...half].sort((a, b) => b - a);
-  return high > 1.05 * next ? [from + half.indexOf(high)] : [];
-});
-const peakNames = (byHour: number[]) => peakHours(byHour).map((h) => HOURS[h]).join(" and ");
 function showSource({ source }: Insights) {
   el("updated").textContent = `Last updated ${dayName(source.updated)}.`;
   el("steps").replaceChildren(...source.steps.map((s) => make("tr", {}, make("td", {}, s.label), make("td", {}, fmt(s.truths)))));
@@ -359,8 +341,6 @@ function excerpt(text: string, term: string): HTMLElement {
 function showTiming({ truths, weekday_hour }: Stats) {
   const byHour = HOURS.map((_, h) => sum(weekday_hour.map((d) => d[h])));
   const byDay = weekday_hour.map(sum);
-  const peaks = peakNames(byHour);
-  el("heatmap-title").textContent = weekdayTitle(byDay) + (peaks && `; he posts most around ${peaks}`);
   heatmap("heatmap", HOURS, DAYS.map((d) => d.slice(0, 3)), weekday_hour, {
     cell: (h, d) => [`${fmt(weekday_hour[d][h])} posts`, `${DAYS[d]}, ${hourRange(h)}`],
     column: (h) => [`${fmt(byHour[h])} posts`, `${hourRange(h)}, ${percent(byHour[h], truths)} of posts`],
