@@ -1,7 +1,7 @@
-import { columns, el, endLabels, fmt, heatmap, lines, rankedBars, ratioBars, sparkline } from "./charts";
+import { columns, el, endLabels, fmt, heatmap, lines, ratioBars, sparkline } from "./charts";
 import { load, type Insights, type Post, type Stats, type Term, type Timing, type Words } from "./data";
 
-const TOP = 10;
+const TOP: Record<string, number> = { words: 45, phrases: 30 };
 const INTERESTING = ["iran", "biden", "tariffs", "russia", "china", "crime", "dumocrats", "ukraine", "israel", "obama", "venezuela", "putin", "epstein", "elon", "zelenskyy"];
 const MAX_COMPARED = 4;
 // The site opens on the first one.
@@ -175,11 +175,11 @@ function showWords(data: Words, insights: Insights, posts: Promise<Post[]>) {
     const found = terms[kind].filter((t) => (wantFiller || !t.stop) && key(t).includes(query));
     const exact = found.findIndex((t) => key(t) === query);
     if (exact > 0) found.unshift(...found.splice(exact, 1));
-    const top = found.slice(0, TOP);
+    const top = found.slice(0, TOP[kind]);
 
     el("filler-label").hidden = kind === "phrases";
     el("ranking-title").textContent = query ? `${kind === "words" ? "Words" : "Phrases"} containing “${query}”` : `His top ${top.length} ${kind}`;
-    el("ranking-sub").textContent = "Number of uses";
+    el("ranking-sub").textContent = "By number of uses. Click one for details.";
     el("ranking").hidden = top.length === 0;
     el("no-match").hidden = top.length > 0;
     el("no-match").textContent = kind === "words"
@@ -187,7 +187,11 @@ function showWords(data: Words, insights: Insights, posts: Promise<Post[]>) {
       : "No match. Only phrases used at least 20 times are listed.";
     if (!top.length) return;
 
-    termBars("ranking", top);
+    const focused = el("ranking").contains(document.activeElement);
+    el("ranking").className = `ranking ${kind}`;
+    el("ranking").replaceChildren(...top.map((t) => make("button", { type: "button", ariaPressed: String(t === compared[active].term),
+      title: `In ${fmt(t.truths)} posts`, onclick: () => { select(t); update(); } }, make("span", {}, t.label), make("span", {}, fmt(t.count)))));
+    if (focused) el("ranking").querySelector<HTMLElement>('[aria-pressed="true"]')?.focus();
   }
 
   function sparks() {
@@ -204,12 +208,6 @@ function showWords(data: Words, insights: Insights, posts: Promise<Post[]>) {
           make("span", {}, fmt(rates[peak], 1), make("small", {}, ` ${months[peak]}`)));
       }));
     if (focused) el("interesting").querySelector<HTMLElement>('[aria-pressed="true"]')?.focus();
-  }
-
-  function termBars(id: string, list: Term[]) {
-    rankedBars(id, list.map((t) => ({
-      label: t.label, value: t.count, tip: [`${fmt(t.count)} uses`, `“${t.label}”, in ${fmt(t.truths)} posts`],
-    })), { selected: list.indexOf(compared[active].term), onSelect: (i) => { select(list[i]); update(); } });
   }
 
   function update() {

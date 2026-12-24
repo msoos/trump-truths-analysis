@@ -52,6 +52,13 @@ header .sub { margin-top: 6px; font-size: 16px; }
 button.spark-row:hover > :first-child { text-decoration: underline; }
 .spark-row[aria-pressed="true"] { font-weight: 700; }
 .spark-row[aria-pressed="true"] .line { stroke: var(--ink); stroke-width: 2; }
+.ranking { margin-top: 12px; columns: 3; column-gap: 32px; font-size: 14px; }
+.ranking.phrases { columns: 2; }
+.ranking button { display: flex; justify-content: space-between; gap: 8px; width: 100%; padding: 2px 0; border: 0; background: none; text-align: left; break-inside: avoid; }
+.ranking button > :first-child { min-width: 0; overflow-wrap: anywhere; }
+.ranking button > :last-child { color: var(--ink-2); font-variant-numeric: tabular-nums; }
+.ranking button:hover > :first-child { text-decoration: underline; }
+.ranking button[aria-pressed="true"] { font-weight: 700; }
 .lengths { width: 100%; max-width: 720px; margin-top: 12px; border-collapse: collapse; font-size: 14px; font-variant-numeric: tabular-nums; }
 .lengths th { color: var(--ink-2); font-weight: 400; text-align: left; }
 .lengths th, .lengths td { padding: 3px 0; white-space: nowrap; }
@@ -112,6 +119,8 @@ footer p { margin: 0 0 8px; }
   .ranking-card { order: 4; }
   .examples-card { order: 5; }
   .months-card { order: 6; }
+  .ranking { columns: 2; column-gap: 24px; }
+  .ranking.phrases { columns: 1; }
   .spark-row { grid-template-columns: 84px 36px minmax(0, 1fr) 36px; }
   .spark-row small { display: none; }
   .trend-card .chart, .hours-card .chart { height: 200px; }

@@ -124,32 +124,6 @@ export function columns(id: string, points: Point[], axisLabel: object = {}, opt
   }));
 }
 
-export function rankedBars(id: string, points: Point[], opts: { selected?: number; onSelect?: (index: number) => void; } = {}) {
-  const { selected, onSelect } = opts;
-  el(id).style.height = `${points.length * 24 + 16}px`;
-  const chart = draw(id, (t) => ({
-    grid: { left: 4, right: 56, top: 4, bottom: 4, containLabel: true },
-    tooltip: tooltip(t, (i) => [points[i].tip]),
-    xAxis: { type: "value", show: false },
-    yAxis: { ...categoryAxis(t, [], { color: t.ink2, fontSize: 13, interval: 0, width: 190, overflow: "truncate" }), data: points.map((p, i) => (i === selected ? { value: p.label, textStyle: { color: t.ink, fontWeight: "bold" } } : p.label)), inverse: true },
-    series: [{
-      type: "bar", barMaxWidth: 18, barCategoryGap: "20%", cursor: onSelect ? "pointer" : "default",
-      data: points.map((p, i) => ({ value: p.value, itemStyle: { color: i === selected ? t.selected : t.series[0] } })),
-      itemStyle: { borderRadius: [0, 4, 4, 0] }, emphasis: { itemStyle: { color: "inherit", borderColor: t.ink, borderWidth: 1.5 } },
-      label: { show: true, position: "right", color: t.ink2, opacity: 1, fontSize: 12, formatter: (p: { dataIndex: number }) => fmt(points[p.dataIndex].value) },
-    }],
-  }));
-  if (!onSelect) return;
-  const zr = chart.getZr();
-  zr.off("click");
-  zr.on("click", (e) => {
-    const i = chart.convertFromPixel({ yAxisIndex: 0 }, e.offsetY) as unknown as number;
-    if (i >= 0 && i < points.length) onSelect(i);
-  });
-  zr.off("mousemove");
-  zr.on("mousemove", () => zr.setCursorStyle("pointer"));
-}
-
 /** Bars from a 1× line, on a log scale so that 2× and 0.5× are equally long. */
 export function ratioBars(id: string, points: Point[], format: (n: number) => string) {
   el(id).style.height = `${points.length * 24 + 40}px`;
