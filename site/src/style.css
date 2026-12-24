@@ -43,6 +43,7 @@ header .sub { margin-top: 2px; }
 .chart { height: 280px; margin-top: 8px; }
 .heatmap { height: 360px; }
 .dots { position: relative; height: 320px; margin-top: 12px; }
+.dots.reaction { height: 440px; }
 .dots canvas { display: block; width: 100%; height: 100%; }
 .dot-tip { position: absolute; z-index: 2; width: min(340px, 100%); padding: 10px 12px; font-size: 13px; background: var(--surface); border: 1px solid var(--axis); overflow-wrap: anywhere; }
 .dot-tip:not(.touch) { pointer-events: none; }
@@ -71,12 +72,6 @@ button.compared > :first-child { justify-self: start; box-shadow: 0 0 0 3px var(
 .ranking button > :first-child { min-width: 0; overflow-wrap: anywhere; }
 .ranking button > :nth-child(2) { color: var(--ink-2); text-align: right; font-variant-numeric: tabular-nums; }
 .ranking button:hover > :first-child { text-decoration: underline; }
-.lengths { width: 100%; max-width: 720px; margin-top: 12px; border-collapse: collapse; font-size: 14px; font-variant-numeric: tabular-nums; }
-.lengths th { color: var(--ink-2); font-weight: 400; text-align: left; }
-.lengths th, .lengths td { padding: 3px 0; white-space: nowrap; }
-.lengths :is(th, td):nth-child(2) { width: 55%; }
-.lengths :is(th, td):nth-child(n + 3) { text-align: right; }
-.lengths i { display: inline-block; height: 10px; margin-right: 8px; background: var(--axis); }
 .controls { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 16px; margin-bottom: 12px; font-size: 14px; }
 .card .controls { margin: 12px 0 0; }
 .switch { display: flex; margin: 0; padding: 0; border: 1px solid var(--axis); border-radius: 6px; overflow: hidden; }

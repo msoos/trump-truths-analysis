@@ -4,6 +4,7 @@ import html, json, re, sys
 from collections import Counter, defaultdict
 from datetime import datetime
 from pathlib import Path
+from statistics import median
 from zoneinfo import ZoneInfo
 
 WASHINGTON = ZoneInfo("America/New_York")
@@ -94,6 +95,22 @@ def display(forms):
     return max(forms, key=lambda f: (not f.isupper(), forms[f]))
 
 
+def text_length(t):
+    return len(re.sub(r"\s+", " ", clean(t["content"]).replace(" | ", " ")).strip())
+
+
+def like_ratios(truths):
+    """Likes compared with the median post of the same month, as audience size changes over time."""
+    months = [local_time(t).strftime("%Y-%m") for t in truths]
+    likes = [t.get("favourites_count") for t in truths]
+    by_month = defaultdict(list)
+    for m, n in zip(months, likes):
+        if n:
+            by_month[m].append(n)
+    typical = {m: median(v) for m, v in by_month.items()}
+    return [round(n / typical[m], 3) if n else None for m, n in zip(months, likes)]
+
+
 def gaps(indexes):
     """The first index, then the steps to each next one: much smaller as JSON."""
     return [b - a for a, b in zip([0] + indexes, indexes)]
@@ -169,6 +186,7 @@ def main(src, dst, posts_dst):
     json.dump(posts, open(posts_dst, "w"), ensure_ascii=False, separators=(",", ":"))
     # The site loads the index at once, and the texts of a month only when one of them is shown.
     index = {k: [p[k] for p in posts] for k in ("id", "created_at", "likes")}
+    index |= {"length": [text_length(t) for t in truths], "ratio": like_ratios(truths)}
     json.dump(index, open(Path(posts_dst).with_name("index.json"), "w"), separators=(",", ":"))
     texts = defaultdict(list)
     for t in truths:

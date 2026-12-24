@@ -1,14 +1,23 @@
 import { el, theme } from "./charts";
 
-/** `day` counts from `start`, a UTC midnight standing for a Washington date. `minute` is the time of day. */
-export interface Dot { day: number; minute: number }
+/** Positions go from 0 to 1, from the top left. */
+export interface Dot { x: number; y: number }
+export interface Tick { at: number; label: string; strong?: boolean }
 export interface Group { color: number; dots: number[] }
 
-const DAY = 86_400_000;
+interface Plot {
+  /** null for posts that can't be placed */
+  points: (Dot | null)[];
+  xTicks: (narrow: boolean) => Tick[];
+  yTicks: Tick[];
+  tip: (index: number) => Node[];
+  open: (index: number) => void;
+}
+
 const PAD = { left: 44, right: 8, top: 8, bottom: 24 };
 const REACH = 14;
 
-export function dotPlot(id: string, dots: Dot[], start: number, tip: (index: number) => Node[], open: (index: number) => void) {
+export function dotPlot(id: string, { points, xTicks, yTicks, tip, open }: Plot) {
   const box = el(id);
   const canvas = document.createElement("canvas");
   const tooltip = document.createElement("div");
@@ -16,13 +25,12 @@ export function dotPlot(id: string, dots: Dot[], start: number, tip: (index: num
   tooltip.hidden = true;
   box.replaceChildren(canvas, tooltip);
 
-  const days = Math.max(...dots.map((d) => d.day)) + 1;
   let groups: Group[] = [];
   let hovered = -1;
   let touch = false;
 
-  const x = (day: number) => PAD.left + ((day + 0.5) / days) * (box.clientWidth - PAD.left - PAD.right);
-  const y = (minute: number) => PAD.top + (minute / 1440) * (box.clientHeight - PAD.top - PAD.bottom);
+  const x = (at: number) => PAD.left + at * (box.clientWidth - PAD.left - PAD.right);
+  const y = (at: number) => PAD.top + at * (box.clientHeight - PAD.top - PAD.bottom);
 
   function draw() {
     const t = theme(), width = box.clientWidth, height = box.clientHeight, narrow = width < 600;
@@ -35,9 +43,9 @@ export function dotPlot(id: string, dots: Dot[], start: number, tip: (index: num
 
     c.textAlign = "right";
     c.textBaseline = "middle";
-    for (const [hour, label] of [[0, "12 am"], [6, "6 am"], [12, "12 pm"], [18, "6 pm"], [24, "12 am"]] as const) {
-      const at = Math.round(y(hour * 60)) + 0.5;
-      c.strokeStyle = t.grid;
+    for (const { at: position, label, strong } of yTicks) {
+      const at = Math.round(y(position)) + 0.5;
+      c.strokeStyle = strong ? t.ink2 : t.grid;
       c.beginPath();
       c.moveTo(PAD.left, at);
       c.lineTo(width - PAD.right, at);
@@ -47,32 +55,29 @@ export function dotPlot(id: string, dots: Dot[], start: number, tip: (index: num
     }
     c.textAlign = "left";
     c.textBaseline = "alphabetic";
-    const first = new Date(start);
-    for (let m = 0; ; m += narrow ? 6 : 3) {
-      const date = new Date(Date.UTC(first.getUTCFullYear(), first.getUTCMonth() + m, 1));
-      const day = (date.getTime() - start) / DAY;
-      if (day >= days) break;
-      const at = Math.round(x(day - 0.5)) + 0.5;
+    for (const { at: position, label } of xTicks(narrow)) {
+      const at = Math.round(x(position)) + 0.5;
       c.strokeStyle = t.axis;
       c.beginPath();
       c.moveTo(at, height - PAD.bottom);
       c.lineTo(at, height - PAD.bottom + 5);
       c.stroke();
-      const label = date.toLocaleDateString("en-US", { month: "short", year: m === 0 || date.getUTCMonth() === 0 ? "numeric" : undefined, timeZone: "UTC" });
       if (at + c.measureText(label).width < width) c.fillText(label, at, height - 5);
     }
 
     const plot = (list: Iterable<number>, r: number) => {
       c.beginPath();
       for (const i of list) {
-        const px = x(dots[i].day), py = y(dots[i].minute);
+        const d = points[i];
+        if (!d) continue;
+        const px = x(d.x), py = y(d.y);
         c.moveTo(px + r, py);
         c.arc(px, py, r, 0, 2 * Math.PI);
       }
     };
     c.fillStyle = t.ink2;
     c.globalAlpha = 0.45;
-    plot(dots.keys(), narrow ? 1 : 1.5);
+    plot(points.keys(), narrow ? 1 : 1.5);
     c.fill();
     c.globalAlpha = 1;
     for (const g of groups) {
@@ -92,8 +97,9 @@ export function dotPlot(id: string, dots: Dot[], start: number, tip: (index: num
   function nearest(px: number, py: number) {
     const lit = new Set(groups.flatMap((g) => g.dots));
     let best = -1, distance = REACH;
-    dots.forEach((d, i) => {
-      const at = Math.hypot(x(d.day) - px, y(d.minute) - py) - (lit.has(i) ? 3 : 0);
+    points.forEach((d, i) => {
+      if (!d) return;
+      const at = Math.hypot(x(d.x) - px, y(d.y) - py) - (lit.has(i) ? 3 : 0);
       if (at < distance) [best, distance] = [i, at];
     });
     return best;
@@ -108,7 +114,7 @@ export function dotPlot(id: string, dots: Dot[], start: number, tip: (index: num
     if (i < 0) return;
     tooltip.classList.toggle("touch", touch);
     tooltip.replaceChildren(...tip(i));
-    const px = x(dots[i].day), py = y(dots[i].minute), w = tooltip.offsetWidth;
+    const px = x(points[i]!.x), py = y(points[i]!.y), w = tooltip.offsetWidth;
     const left = px + 12 + w <= box.clientWidth ? px + 12 : px - 12 - w;
     tooltip.style.left = `${Math.max(0, Math.min(left, box.clientWidth - w))}px`;
     tooltip.style.top = `${py + 12}px`;

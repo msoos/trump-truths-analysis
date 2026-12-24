@@ -1,9 +1,10 @@
-import { columns, el, endLabels, fmt, heatmap, lines, ratioBars, sparkline } from "./charts";
+import { el, fmt, heatmap, lines, sparkline } from "./charts";
 import { hasText, load, loadPosts, loadText, type Insights, type Post, type Stats, type Term, type Timing, type Words } from "./data";
 import { dotPlot } from "./dots";
 
 const TOP: Record<string, number> = { words: 40, phrases: 20 };
 const INTERESTING = ["iran", "biden", "tariffs", "russia", "china", "crime", "dumocrats", "ukraine", "israel", "obama", "venezuela", "putin", "epstein", "elon", "zelenskyy"];
+const DAY = 86_400_000;
 const MAX_COMPARED = 4;
 // The site opens on the first one.
 const COMBOS = [["iran", "tariffs"], ["putin", "zelenskyy", "ukraine"], ["democrats", "dumocrats"], ["tariffs", "china", "canada"]];
@@ -13,7 +14,6 @@ const HOURS = Array.from({ length: 24 }, (_, h) => `${h % 12 || 12} ${h < 12 ? "
 const sum = (a: number[]) => a.reduce((x, y) => x + y, 0);
 const argMax = (a: number[]) => a.indexOf(Math.max(...a));
 const percent = (n: number, total: number, digits = 1) => `${fmt((100 * n) / total, digits)}%`;
-const times = (n: number) => `${fmt(n, 2)}×`;
 const hourRange = (h: number) => `${HOURS[h]} to ${HOURS[(h + 1) % 24]}`;
 const monthName = (m: string) =>
   new Date(`${m}-15T00:00:00Z`).toLocaleDateString("en-US", { month: "short", year: "numeric", timeZone: "UTC" });
@@ -40,6 +40,17 @@ function setParam(name: string, value: string | null) {
   history.replaceState(null, "", url);
 }
 
+function monthTicks(start: number, days: number, step: number) {
+  const first = new Date(start);
+  const ticks = [];
+  for (let m = 0; ; m += step) {
+    const date = new Date(Date.UTC(first.getUTCFullYear(), first.getUTCMonth() + m, 1));
+    const at = (date.getTime() - start) / DAY / days;
+    if (at >= 1) return ticks;
+    ticks.push({ at, label: date.toLocaleDateString("en-US", { month: "short", year: m === 0 || date.getUTCMonth() === 0 ? "numeric" : undefined, timeZone: "UTC" }) });
+  }
+}
+
 /** Names a busiest or quietest day only if it clearly stands out. */
 function weekdayTitle(byDay: number[]): string {
   const [low, nextLow] = [...byDay].sort((a, b) => a - b);
@@ -59,9 +70,6 @@ const peakHours = (byHour: number[]) => [0, 12].flatMap((from) => {
 });
 const peakNames = (byHour: number[]) => peakHours(byHour).map((h) => HOURS[h]).join(" and ");
 const hourTotals = (t: Timing) => HOURS.map((_, h) => sum(t.weekday_hour.map((d) => d[h])));
-const rangeName = (b: { from: number; to: number | null }) =>
-  b.to === null ? `${fmt(b.from)}+` : b.from === 1 ? `Under ${b.to + 1}` : `${fmt(b.from)}–${fmt(b.to)}`;
-
 function showSource({ source }: Insights) {
   el("updated").textContent = `Last updated ${dayName(source.updated)}.`;
   el("steps").replaceChildren(...source.steps.map((s) => make("tr", {}, make("td", {}, s.label), make("td", {}, fmt(s.truths)))));
@@ -165,10 +173,10 @@ function showWords(data: Words, insights: Insights, posts: Promise<Post[]>) {
     const link = (p: Post) => `https://truthsocial.com/@realDonaldTrump/${p.id}`;
     let groups: { term: Term; color: number; dots: number[] }[] = [];
 
-    const highlight = dotPlot("dots", all.map((p) => ({ day: (p.date - start) / 86_400_000, minute: p.minute })), start, (i) => {
+    const tip = (i: number) => {
       const post = all[i];
       const found = groups.findLast((g) => g.dots.includes(i));
-      const likes = post.likes === null ? "" : `${fmt(post.likes)} likes. `;
+      const likes = post.likes === null ? "" : `${fmt(post.likes)} likes${post.ratio === null ? "" : `, ${fmt(post.ratio, post.ratio < 0.1 ? 2 : 1)}× his typical post that month`}. `;
       const text = make("p", {}, "Loading…");
       // The delay keeps a sweep over the dots from loading every month.
       setTimeout(async () => {
@@ -177,15 +185,39 @@ function showWords(data: Words, insights: Insights, posts: Promise<Post[]>) {
       }, hasText(post) ? 0 : 100);
       return [make("strong", {}, when.format(new Date(post.created_at))), text,
         make("span", { className: "sub" }, likes, make("a", { href: link(post), target: "_blank", rel: "noopener" }, "Open on Truth Social"))];
-    }, (i) => window.open(link(all[i]), "_blank", "noopener"));
+    };
+    const open = (i: number) => window.open(link(all[i]), "_blank", "noopener");
+
+    const days = Math.max(...all.map((p) => p.date - start)) / DAY + 1;
+    const plots = [dotPlot("dots", {
+      points: all.map((p) => ({ x: ((p.date - start) / DAY + 0.5) / days, y: p.minute / 1440 })),
+      xTicks: (narrow) => monthTicks(start, days, narrow ? 6 : 3),
+      yTicks: [0, 6, 12, 18, 24].map((h) => ({ at: h / 24, label: HOURS[h % 24] })),
+      tip, open,
+    })];
+
+    const shown = all.filter((p) => p.length && p.ratio);
+    const scale = (low: number, high: number) => (v: number) => Math.max(0, Math.log(v / low) / Math.log(high / low));
+    const x = scale(Math.min(...shown.map((p) => p.length)) / 1.1, Math.max(...shown.map((p) => p.length)) * 1.1);
+    // Lower ones are mostly posts archived before the likes came in. They would take up half of the chart.
+    const FLOOR = 0.1;
+    const y = scale(FLOOR, Math.max(...shown.map((p) => p.ratio!)) * 1.1);
+    plots.push(dotPlot("reaction", {
+      points: all.map((p) => (p.length && p.ratio ? { x: x(p.length), y: 1 - y(p.ratio) } : null)),
+      xTicks: (narrow) => (narrow ? [10, 100, 1000] : [10, 30, 100, 300, 1000, 3000]).map((n) => ({ at: x(n), label: `${fmt(n)}${n === 10 ? " characters" : ""}` })),
+      yTicks: [FLOOR, 0.25, 0.5, 1, 2, 4, 8].map((r) => ({ at: 1 - y(r), label: `${r}×`, strong: r === 1 })),
+      tip, open,
+    }));
+    const lengths = all.map((p) => p.length).filter((n) => n).sort((a, b) => a - b);
+    el("reaction-sub").textContent = `Half of his posts are under ${fmt(lengths[Math.floor(lengths.length / 2)])} characters; the longest has ${fmt(lengths[lengths.length - 1])}. Both scales are logarithmic; the ${shown.filter((p) => p.ratio! < FLOOR).length} posts below ${FLOOR}× are on the bottom line.`;
 
     el("dots-hint").textContent = matchMedia("(hover: hover)").matches ? "Point at a dot to read the post, click to open it." : "Tap a dot to read the post.";
     light = () => {
       // The active word goes last, so that it is drawn on top.
       groups = compared.map((c) => ({ ...c, dots: indexes(c.term) }));
       groups.push(...groups.splice(active, 1));
-      highlight(groups);
-      el("dots-legend").replaceChildren(...compared.flatMap(({ term, color }) => {
+      for (const highlight of plots) highlight(groups);
+      for (const id of ["dots-legend", "reaction-legend"]) el(id).replaceChildren(...compared.flatMap(({ term, color }) => {
         const dot = make("i");
         dot.style.background = seriesColor(color);
         return [make("span", { className: "key" }, dot, `“${term.label}” in ${fmt(term.truths)}`), " "];
@@ -339,45 +371,10 @@ function showTiming(stats: Stats) {
       column: (h) => [`${fmt(byHour[h])} posts`, `${hourRange(h)}, ${percent(byHour[h], t.truths)} of posts`],
       row: (d) => [`${fmt(byDay[d])} posts`, `${DAYS[d]}, ${percent(byDay[d], t.truths)} of posts`],
     });
-
-    el("monthly-sub").textContent = t.monthly.some((m) => m.partial) ? "Faded months are incomplete." : "";
-    columns("monthly", t.monthly.map((m) => ({
-      label: monthName(m.month), value: m.count, faded: m.partial, tip: [`${fmt(m.count)} posts`, monthName(m.month) + (m.partial ? ", incomplete" : "")],
-    })), endLabels("monthly", t.monthly.length));
-
     setParam("posts", which === "all" ? "all" : null);
   }
   check("posts", new URLSearchParams(location.search).get("posts") ?? "own");
   onChange("posts", render);
-  render();
-}
-
-function showLengths({ length }: Stats, { engagement }: Insights) {
-  el("length-title").textContent = `Half of his posts are under ${fmt(length.median)} characters; the longest has ${fmt(length.max)}`;
-  const most = Math.max(...length.bins.map((b) => b.count));
-  el("lengths").replaceChildren(...length.bins.map((b, i) => {
-    const bar = make("i");
-    bar.style.width = `${(75 * b.count) / most}%`;
-    return make("tr", {}, make("td", {}, rangeName(b)), make("td", {}, bar, percent(b.count, length.truths, 0)),
-      make("td", {}, times(engagement.likes.length[i].ratio)), make("td", {}, times(engagement.reposts.length[i].ratio)));
-  }));
-}
-
-function showEngagement(insights: Insights, words: Words) {
-  const display = new Map(words.words.map((w) => [w.word, w.display]));
-  function render() {
-    const which = checked("reaction") as "likes" | "reposts";
-    const e = insights.engagement[which];
-    const name = (w: { word: string }) => display.get(w.word) ?? w.word;
-    const top = e.most[0], bottom = e.least[e.least.length - 1];
-    el("reaction-words-title").textContent = `Posts with “${name(top)}” get the most ${which}, posts with “${name(bottom)}” the fewest`;
-    el("reaction-words-sub").textContent = `${times(top.ratio)} means a typical post with “${name(top)}” got ${fmt(100 * (top.ratio - 1))}% more ${which} than his typical post that month. `
-      + `Shown are the 10 highest and 10 lowest of ${fmt(e.words)} words found in 40 or more posts. Small differences mean little.`;
-    ratioBars("reaction-words", [...e.most, ...e.least].map((w) => ({
-      label: name(w), value: w.ratio, tip: [`${times(w.ratio)} the ${which} of a typical post`, `Median of ${fmt(w.truths)} posts`],
-    })), times);
-  }
-  onChange("reaction", render);
   render();
 }
 
@@ -388,8 +385,6 @@ try {
   showSource(insights);
   showWords(words, insights, posts);
   showTiming(stats);
-  showLengths(stats, insights);
-  showEngagement(insights, words);
 } catch (e) {
   console.error(e);
   el("error").textContent = "The data could not be loaded. The site has to be opened through a web server, not as a local file.";

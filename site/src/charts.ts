@@ -1,11 +1,11 @@
 import * as echarts from "echarts/core";
 import { BarChart, HeatmapChart, LineChart } from "echarts/charts";
-import { AriaComponent, GridComponent, MarkLineComponent, TooltipComponent, VisualMapComponent } from "echarts/components";
+import { AriaComponent, GridComponent, TooltipComponent, VisualMapComponent } from "echarts/components";
 import { LabelLayout } from "echarts/features";
 import { SVGRenderer } from "echarts/renderers";
 import type { EChartsCoreOption } from "echarts/core";
 
-echarts.use([BarChart, HeatmapChart, LineChart, AriaComponent, GridComponent, MarkLineComponent, TooltipComponent, VisualMapComponent, LabelLayout, SVGRenderer]);
+echarts.use([BarChart, HeatmapChart, LineChart, AriaComponent, GridComponent, TooltipComponent, VisualMapComponent, LabelLayout, SVGRenderer]);
 
 export const fmt = (n: number, digits = 0) =>
   n.toLocaleString("en-US", { minimumFractionDigits: digits, maximumFractionDigits: digits });
@@ -80,11 +80,6 @@ const tooltip = (t: Theme, content: (index: number) => Tip[], trigger: "item" | 
   },
 });
 
-const referenceLine = (t: Theme, at: object, text: string, position: string) => ({
-  silent: true, symbol: "none", animation: false, data: [at], lineStyle: { color: t.ink2, type: "solid", width: 1 },
-  label: { formatter: text, color: t.ink2, fontSize: 12, position },
-});
-
 const categoryAxis = (t: Theme, data: string[], extra: object = {}) => ({
   type: "category", data, axisTick: { show: false }, axisLine: { lineStyle: { color: t.axis } },
   axisLabel: { color: t.ink2, fontSize: 12, ...extra },
@@ -96,7 +91,7 @@ const valueAxis = (t: Theme) => ({
 });
 
 /** Evenly spaced labels that always include the first and the last. */
-export function endLabels(id: string, count: number) {
+function endLabels(id: string, count: number) {
   return {
     showMinLabel: true, showMaxLabel: true, alignMinLabel: "left", alignMaxLabel: "right",
     interval: (i: number) => {
@@ -106,43 +101,6 @@ export function endLabels(id: string, count: number) {
       return i === 0 || i === last || (i % step === 0 && Math.min(i, last - i) * slot >= 95);
     },
   };
-}
-
-export interface Point { label: string; value: number; tip: Tip; faded?: boolean }
-
-export function columns(id: string, points: Point[], axisLabel: object = {}) {
-  draw(id, (t) => ({
-    grid: { left: 4, right: 8, top: 12, bottom: 4, containLabel: true },
-    tooltip: tooltip(t, (i) => [points[i].tip]),
-    xAxis: categoryAxis(t, points.map((p) => p.label), axisLabel),
-    yAxis: valueAxis(t),
-    series: [{
-      type: "bar", data: points.map((p) => ({ value: p.value, itemStyle: { opacity: p.faded ? 0.35 : 1 } })), barMaxWidth: 24, barCategoryGap: "20%",
-      itemStyle: { color: t.series[0], borderRadius: [4, 4, 0, 0] }, emphasis: { itemStyle: { color: "inherit", borderColor: t.ink, borderWidth: 1.5 } },
-    }],
-  }));
-}
-
-/** Bars from a 1× line, on a log scale so that 2× and 0.5× are equally long. */
-export function ratioBars(id: string, points: Point[], format: (n: number) => string) {
-  el(id).style.height = `${points.length * 24 + 40}px`;
-  const reach = Math.max(...points.map((p) => Math.abs(Math.log2(p.value)))) * (el(id).clientWidth < 500 ? 1.6 : 1.25);
-  draw(id, (t) => ({
-    grid: { left: 4, right: 8, top: 28, bottom: 4, containLabel: true },
-    tooltip: tooltip(t, (i) => [points[i].tip]),
-    xAxis: { type: "value", show: false, min: -reach, max: reach },
-    yAxis: { ...categoryAxis(t, points.map((p) => p.label), { fontSize: 13, interval: 0 }), axisLine: { show: false }, inverse: true },
-    series: [{
-      type: "bar", barMaxWidth: 18, barCategoryGap: "20%", itemStyle: { color: t.series[0] },
-      emphasis: { itemStyle: { color: "inherit", borderColor: t.ink, borderWidth: 1.5 } },
-      data: points.map((p) => ({
-        value: Math.log2(p.value), label: { position: p.value < 1 ? "left" : "right" },
-        itemStyle: { borderRadius: p.value < 1 ? [4, 0, 0, 4] : [0, 4, 4, 0] },
-      })),
-      label: { show: true, color: t.ink2, fontSize: 12, formatter: (p: { dataIndex: number }) => format(points[p.dataIndex].value) },
-      markLine: referenceLine(t, { xAxis: 0 }, "1× typical post", "start"),
-    }],
-  }));
 }
 
 export interface Series { name: string; color: number; values: number[] }

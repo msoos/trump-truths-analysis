@@ -21,25 +21,19 @@ export interface Timing {
   truths: number;
   /** [weekday, Monday first][hour] */
   weekday_hour: number[][];
-  monthly: { month: string; count: number; partial: boolean }[];
 }
 
 export interface Stats {
   timing: { own: Timing; all: Timing };
-  length: { median: number; max: number; truths: number; bins: { from: number; to: number | null; count: number }[] };
 }
 
-/** `date` is a UTC midnight standing for the Washington date, `minute` the Washington time of day. */
-export interface Post { id: string; created_at: string; likes: number | null; date: number; minute: number; month: string; at: number }
-
-export interface Ratio { word: string; ratio: number; truths: number }
-export interface Engagement { most: Ratio[]; least: Ratio[]; words: number; length: { ratio: number; truths: number }[] }
+/** `ratio` compares the likes with the month's median post. `date` is a UTC midnight standing for the Washington date, `minute` the Washington time of day. */
+export interface Post { id: string; created_at: string; likes: number | null; length: number; ratio: number | null; date: number; minute: number; month: string; at: number }
 
 export interface Insights {
   source: { updated: string; steps: { label: string; truths: number }[]; headlines_cut: number; signatures_cut: number };
   months: { month: string; words: string[] }[];
   capitals: { share: number };
-  engagement: { likes: Engagement; reposts: Engagement };
 }
 
 export async function load<T>(name: string): Promise<T> {
@@ -49,7 +43,7 @@ export async function load<T>(name: string): Promise<T> {
 }
 
 export async function loadPosts(): Promise<Post[]> {
-  const index = await load<{ id: string[]; created_at: string[]; likes: (number | null)[] }>("index");
+  const index = await load<{ id: string[]; created_at: string[]; likes: (number | null)[]; length: number[]; ratio: (number | null)[] }>("index");
   const parts = new Intl.DateTimeFormat("en-US", { timeZone: "America/New_York", hourCycle: "h23", year: "numeric", month: "numeric", day: "numeric", hour: "numeric", minute: "numeric" });
   const seen: Record<string, number> = {};
   return index.id.map((id, i) => {
@@ -58,7 +52,7 @@ export async function loadPosts(): Promise<Post[]> {
     const month = `${p.year}-${String(p.month).padStart(2, "0")}`;
     const at = seen[month] ?? 0;
     seen[month] = at + 1;
-    return { id, created_at, likes: index.likes[i], date: Date.UTC(p.year, p.month - 1, p.day), minute: 60 * p.hour + p.minute, month, at };
+    return { id, created_at, likes: index.likes[i], length: index.length[i], ratio: index.ratio[i], date: Date.UTC(p.year, p.month - 1, p.day), minute: 60 * p.hour + p.minute, month, at };
   });
 }
 

@@ -1,12 +1,9 @@
 #!/usr/bin/env python3
-"""Defining words, capitals, engagement and filter counts for the website. Usage: ./insights.py site/public/data/insights.json"""
+"""Defining words, capitals and filter counts for the website. Usage: ./insights.py site/public/data/insights.json"""
 import json, sys
-from bisect import bisect_right
 from collections import Counter, defaultdict
 from math import log
-from statistics import median
 
-from stats import LENGTH_EDGES, text_length
 from words import clean, is_stop, local_time, words
 
 MONTHS = set("january february march april may june july august september october november december".split())
@@ -53,27 +50,6 @@ def capitals(tokens):
     return {"share": sum(caps[w] for w in normal) / sum(count[w] for w in normal)}
 
 
-def engagement(truths, tokens, months, field):
-    """How posts do against the median post of the same month, as audience size changes over time."""
-    typical = defaultdict(list)
-    for t, m in zip(truths, months):
-        if t.get(field):
-            typical[m].append(t[field])
-    typical = {m: median(v) for m, v in typical.items()}
-    by_word, by_length = defaultdict(list), defaultdict(list)
-    for t, toks, m in zip(truths, tokens, months):
-        if not t.get(field):
-            continue
-        ratio = t[field] / typical[m]
-        by_length[bisect_right(LENGTH_EDGES, text_length(t)) - 1].append(ratio)
-        for w in {w for _, w in toks if not is_stop(w)}:
-            by_word[w].append(ratio)
-    ranked = sorted(({"word": w, "ratio": round(median(r), 3), "truths": len(r)} for w, r in by_word.items() if len(r) >= 40),
-                    key=lambda x: (-x["ratio"], x["word"]))
-    return {"most": ranked[:10], "least": ranked[-10:], "words": len(ranked),
-            "length": [{"ratio": round(median(by_length[i]), 3), "truths": len(by_length[i])} for i in range(len(LENGTH_EDGES))]}
-
-
 def pipeline(removed):
     archive = load("truth_archive.json")
     steps = [("All posts in the archive", len(archive)),
@@ -102,9 +78,7 @@ def main(dst):
              and p["count"] >= 0.6 * min(count[w] for w in p["phrase"].split())]
     source = pipeline(load("site/public/data/removed.json"))
     assert source["steps"][-1]["truths"] == len(truths)
-    out = {"source": source, "months": month_words(tokens, months, names), "capitals": capitals(tokens),
-           "engagement": {"likes": engagement(truths, tokens, months, "favourites_count"),
-                          "reposts": engagement(truths, tokens, months, "reblogs_count")}}
+    out = {"source": source, "months": month_words(tokens, months, names), "capitals": capitals(tokens)}
     json.dump(out, open(dst, "w"), ensure_ascii=False, separators=(",", ":"))
 
 

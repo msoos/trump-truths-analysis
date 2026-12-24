@@ -80,6 +80,12 @@
       </div>
     </section>
 
+    <section aria-labelledby="reaction-h">
+      <h2 id="reaction-h">Length and likes</h2>
+      <p class="sub">The same posts: further right is longer, higher up has more likes than his typical (median) post of that month, which is 1×. <span id="reaction-sub"></span> <span id="reaction-legend"></span></p>
+      <div id="reaction" class="dots reaction"></div>
+    </section>
+
     <section aria-labelledby="timing-h">
       <h2 id="timing-h">When he posts</h2>
       <div class="controls">
@@ -95,42 +101,6 @@
           <h3 id="heatmap-title"></h3>
           <p class="sub">Posts in each hour of the week, Washington time. The gray bars are the totals for each hour and each day.</p>
           <div id="heatmap" class="chart heatmap"></div>
-        </article>
-        <article class="card wide">
-          <h3>Posts per month</h3>
-          <p id="monthly-sub" class="sub"></p>
-          <div id="monthly" class="chart"></div>
-        </article>
-      </div>
-    </section>
-
-    <section aria-labelledby="length-h">
-      <h2 id="length-h">How long his posts are</h2>
-      <article class="card">
-        <h3 id="length-title"></h3>
-        <p class="sub">Links and signatures are not counted. Likes and reposts are those of a typical (median) post of that length, compared with his typical post of the same month, which is 1×.</p>
-        <table class="lengths">
-          <thead><tr><th>Characters</th><th>Share of posts</th><th>Likes</th><th>Reposts</th></tr></thead>
-          <tbody id="lengths"></tbody>
-        </table>
-      </article>
-    </section>
-
-    <section aria-labelledby="engagement-h">
-      <h2 id="engagement-h">What gets a reaction</h2>
-      <div class="controls">
-        <fieldset class="switch">
-          <legend class="visually-hidden">Reaction to count</legend>
-          <label><input type="radio" name="reaction" value="likes" checked><span>Likes</span></label>
-          <label><input type="radio" name="reaction" value="reposts"><span>Reposts</span></label>
-        </fieldset>
-        <span class="sub">Compared with his typical (median) post of the same month, which is 1×</span>
-      </div>
-      <div class="grid">
-        <article class="card wide">
-          <h3 id="reaction-words-title"></h3>
-          <p id="reaction-words-sub" class="sub"></p>
-          <div id="reaction-words" class="chart"></div>
         </article>
       </div>
     </section>
