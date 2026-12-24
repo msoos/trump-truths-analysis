@@ -28,12 +28,12 @@
       <div class="grid explore">
         <div class="detail">
           <article class="card interesting-card">
-            <h3>Interesting words</h3>
+            <h3 id="words"><a href="#words">Interesting words</a></h3>
             <p class="sub">A hand-picked list, by number of uses. Each line is scaled to its own peak, which is given in uses per 10,000 words that month. Click words to compare them, up to four.</p>
             <div id="interesting" class="sparks"></div>
           </article>
           <article class="card ranking-card">
-            <h3 id="ranking-title"></h3>
+            <h3 id="most-used"><a id="ranking-title" href="#most-used"></a></h3>
             <p id="ranking-sub" class="sub"></p>
             <div class="controls">
               <fieldset class="switch">
@@ -48,7 +48,7 @@
             <p id="no-match" class="sub" hidden></p>
           </article>
           <article class="card months-card">
-            <h3>Words that stand out each month</h3>
+            <h3 id="by-month"><a href="#by-month">Words that stand out each month</a></h3>
             <p class="sub">Words in an unusually large share of that month’s posts. Click one to add it.</p>
             <dl id="months" class="months"></dl>
           </article>
@@ -73,15 +73,15 @@
       </div>
     </section>
 
-    <section aria-labelledby="reaction-h">
-      <h2 id="reaction-h">Length and likes</h2>
+    <section aria-labelledby="likes">
+      <h2 id="likes"><a href="#likes">Length and likes</a></h2>
       <p class="sub">The same posts: further right is longer, higher up has more likes. <span id="reaction-sub"></span></p>
       <p id="reaction-legend" class="sub legend"></p>
       <div id="reaction" class="dots reaction"></div>
     </section>
 
-    <section id="threats-section" aria-labelledby="threats-h">
-      <h2 id="threats-h">Tariffs he announced on Truth Social, and what came of them</h2>
+    <section id="threats-section" aria-labelledby="tariffs">
+      <h2 id="tariffs"><a href="#tariffs">Tariffs he announced on Truth Social, and what came of them</a></h2>
       <p class="sub">His posts that threaten a tariff with a rate or a date. Each line runs from the post to the day the tariff began.</p>
       <p class="sub threat-key">
         <span><svg width="42" height="12"><g class="threat as-said"><line class="span" x1="4" x2="36" y1="6" y2="6"/><circle class="said" cx="4" cy="6" r="2.5"/><circle class="end" cx="36" cy="6" r="4"/></g></svg><span id="count-as-said"></span> came as he said</span>
@@ -93,8 +93,8 @@
       <p class="sub">Judged from the orders and news reports. Rates agreed in trade deals are left out.</p>
     </section>
 
-    <section aria-labelledby="timing-h">
-      <h2 id="timing-h">When he posts</h2>
+    <section aria-labelledby="hours">
+      <h2 id="hours"><a href="#hours">When he posts</a></h2>
       <div class="grid">
         <article class="card wide">
           <p class="sub">Posts in each hour of the week, Washington time. The gray bars are the totals for each hour and each day.</p>

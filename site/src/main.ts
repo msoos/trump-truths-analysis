@@ -385,6 +385,13 @@ function showTiming({ truths, weekday_hour }: Stats) {
   });
 }
 
+// The charts above a linked headline get their height late, so stay on it until the reader moves.
+if (location.hash) {
+  const stay = new ResizeObserver(() => document.getElementById(location.hash.slice(1))?.scrollIntoView());
+  stay.observe(document.body);
+  for (const type of ["wheel", "touchstart", "keydown", "pointerdown"]) addEventListener(type, () => stay.disconnect(), { once: true, passive: true });
+}
+
 try {
   const posts = loadPosts();
   posts.catch(() => {});
