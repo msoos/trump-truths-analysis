@@ -41,4 +41,6 @@ All times are converted from UTC to Washington time (`local_time` in `words.py`)
 `length` in characters and `ratio` of likes to the month's median post, same order)
 and, when a post is shown, the texts of its month (Washington time, same order) from `texts/<month>.json`. `removed.json`: what steps 4-7 cut, for download.
 
+`orders.json`: `orders` (date signed, title, `proclamation`, `url`) and `about` (lowercase word or phrase to indexes into `orders`). Texts are cached in `.orders-cache/`.
+
 URL parameter: `terms` (comma-separated, up to 4).

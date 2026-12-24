@@ -1,7 +1,7 @@
 import { el, theme } from "./charts";
 
-/** Positions go from 0 to 1, from the top left. */
-export interface Dot { x: number; y: number }
+/** Positions go from 0 to 1, from the top left. `shift` moves a dot sideways, in pixels. */
+export interface Dot { x: number; y: number; shift?: number }
 export interface Tick { at: number; label: string }
 export interface Group { color: number; dots: number[] }
 
@@ -10,6 +10,10 @@ interface Plot {
   points: (Dot | null)[];
   xTicks: (narrow: boolean) => Tick[];
   yTicks: Tick[];
+  /** Fills the box from edge to edge, with larger dots */
+  strip?: boolean;
+  /** Written below the dots, starting under this one */
+  note?: { under: number; text: string };
   xTitle?: string;
   yTitle?: string;
   /** Room for yTitle and the labels of yTicks */
@@ -22,8 +26,8 @@ const RIGHT = 8;
 const FONT = "system-ui, -apple-system, 'Segoe UI', sans-serif";
 const REACH = 14;
 
-export function dotPlot(id: string, { points, xTicks, yTicks, xTitle, yTitle, left = 44, tip, open }: Plot) {
-  const top = 8, bottom = xTitle ? 44 : 24;
+export function dotPlot(id: string, { points, xTicks, yTicks, strip, note, xTitle, yTitle, left = 44, tip, open }: Plot) {
+  const top = strip ? 3 : 8, bottom = strip ? 19 : xTitle ? 44 : 24;
   const box = el(id);
   const canvas = document.createElement("canvas");
   const tooltip = document.createElement("div");
@@ -37,6 +41,8 @@ export function dotPlot(id: string, { points, xTicks, yTicks, xTitle, yTitle, le
 
   const x = (at: number) => left + at * (box.clientWidth - left - RIGHT);
   const y = (at: number) => top + at * (box.clientHeight - top - bottom);
+
+  const dotX = (d: Dot) => x(d.x) + (d.shift ?? 0);
 
   function draw() {
     const t = theme(), width = box.clientWidth, height = box.clientHeight, narrow = width < 600;
@@ -86,19 +92,26 @@ export function dotPlot(id: string, { points, xTicks, yTicks, xTitle, yTitle, le
       c.fillText(xTitle, (left + width - RIGHT) / 2, height - 5);
     }
 
+    if (note) {
+      c.font = `12px ${FONT}`;
+      c.fillStyle = t.ink2;
+      c.textAlign = "left";
+      c.fillText(note.text, dotX(points[note.under]!) - 2, height - 3);
+    }
+
     const plot = (list: Iterable<number>, r: number) => {
       c.beginPath();
       for (const i of list) {
         const d = points[i];
         if (!d) continue;
-        const px = x(d.x), py = y(d.y);
+        const px = dotX(d), py = y(d.y);
         c.moveTo(px + r, py);
         c.arc(px, py, r, 0, 2 * Math.PI);
       }
     };
     c.fillStyle = t.ink2;
     c.globalAlpha = 0.45;
-    plot(points.keys(), narrow ? 1 : 1.5);
+    plot(points.keys(), strip ? 1.8 : narrow ? 1 : 1.5);
     c.fill();
     c.globalAlpha = 1;
     for (const g of groups) {
@@ -120,7 +133,7 @@ export function dotPlot(id: string, { points, xTicks, yTicks, xTitle, yTitle, le
     let best = -1, distance = REACH;
     points.forEach((d, i) => {
       if (!d) return;
-      const at = Math.hypot(x(d.x) - px, y(d.y) - py) - (lit.has(i) ? 3 : 0);
+      const at = Math.hypot(dotX(d) - px, y(d.y) - py) - (lit.has(i) ? 3 : 0);
       if (at < distance) [best, distance] = [i, at];
     });
     return best;
@@ -135,7 +148,7 @@ export function dotPlot(id: string, { points, xTicks, yTicks, xTitle, yTitle, le
     if (i < 0) return;
     tooltip.classList.toggle("touch", touch);
     tooltip.replaceChildren(...tip(i));
-    const px = x(points[i]!.x), py = y(points[i]!.y), w = tooltip.offsetWidth;
+    const px = dotX(points[i]!), py = y(points[i]!.y), w = tooltip.offsetWidth;
     const tipLeft = px + 12 + w <= box.clientWidth ? px + 12 : px - 12 - w;
     tooltip.style.left = `${Math.max(0, Math.min(tipLeft, box.clientWidth - w))}px`;
     tooltip.style.top = `${py + 12}px`;

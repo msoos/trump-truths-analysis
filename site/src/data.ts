@@ -32,6 +32,12 @@ export interface Insights {
   capitals: { share: number };
 }
 
+/** Signed on `date` in Washington. `about` lists, for each lowercase word or phrase, indexes into `orders`. */
+export interface Orders {
+  orders: { title: string; date: string; proclamation: boolean; url: string }[];
+  about: Record<string, number[]>;
+}
+
 export async function load<T>(name: string): Promise<T> {
   const res = await fetch(`./data/${name}.json`);
   if (!res.ok) throw new Error(`${name}.json: HTTP ${res.status}`);

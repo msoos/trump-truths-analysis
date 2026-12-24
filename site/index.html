@@ -16,8 +16,10 @@
     <p id="error" role="alert" hidden></p>
 
     <section aria-label="Every post" class="first">
-      <p class="sub">Each dot is one of his original posts, by date and Washington time. <span id="dots-legend"></span> <span id="dots-hint"></span></p>
+      <p class="sub">Each dot is one of <strong>his original posts</strong>, by date and Washington time. <span id="dots-legend"></span> <span id="dots-hint"></span></p>
       <div id="dots" class="dots"></div>
+      <p id="orders-text" class="sub orders-text" hidden>Below, each dot is an <strong>executive order or proclamation</strong>, on the day he signed it. <span id="orders-legend"></span></p>
+      <div id="orders" class="dots orders" hidden></div>
     </section>
 
     <section aria-label="What he talks about" class="topics">
@@ -25,7 +27,7 @@
         <div class="detail">
           <article class="card interesting-card">
             <h3>Interesting words</h3>
-            <p class="sub">A hand-picked list, by number of uses. Each line is scaled to its own peak, which is given in uses per 10,000 words that month. Click a word for details.</p>
+            <p class="sub">A hand-picked list, by number of uses. Each line is scaled to its own peak, which is given in uses per 10,000 words that month. Click words to compare them, up to four.</p>
             <div id="interesting" class="sparks"></div>
           </article>
           <article class="card ranking-card">
@@ -43,26 +45,29 @@
             <div id="ranking" class="ranking"></div>
             <p id="no-match" class="sub" hidden></p>
           </article>
-          <article class="card examples-card">
+          <article id="examples-card" class="card examples-card">
             <h3 id="examples-title"></h3>
             <div id="examples"></div>
           </article>
           <article class="card months-card">
             <h3>Words that stand out each month</h3>
-            <p class="sub">Words in an unusually large share of that month’s posts. Click one to see its charts.</p>
+            <p class="sub">Words in an unusually large share of that month’s posts. Click one to add it.</p>
             <dl id="months" class="months"></dl>
           </article>
         </div>
         <div class="side">
           <div class="detail sticky">
             <article class="card trend-card">
-              <h3 id="trend-title"></h3>
+              <h3 class="visually-hidden">Use over time</h3>
+              <div class="picked">
+                <div id="chips" class="chips"></div>
+                <button id="clear" type="button">Clear</button>
+              </div>
               <p id="trend-sub" class="sub"></p>
               <div id="trend" class="chart"></div>
             </article>
             <article class="card compare-card">
               <h3>Compare words</h3>
-              <div id="chips" class="chips"></div>
               <div class="controls">
                 <form id="compare" class="compare">
                   <input id="compare-term" type="search" placeholder="Compare with…" aria-label="Word or phrase to compare with" list="terms" autocomplete="off">
@@ -95,7 +100,7 @@
     </section>
 
     <section class="card about" aria-label="Data source">
-      <p class="sub">Data: <a href="https://ix.cnn.io/data/truth-social/truth_archive.json">CNN’s Truth Social archive</a>. <span id="updated"></span></p>
+      <p class="sub">Data: <a href="https://ix.cnn.io/data/truth-social/truth_archive.json">CNN’s Truth Social archive</a>, orders from the <a href="https://www.federalregister.gov/presidential-documents">Federal Register</a>, which publishes them days after signing. <span id="updated"></span></p>
       <details>
         <summary>How the posts were filtered</summary>
         <table><tbody id="steps"></tbody></table>

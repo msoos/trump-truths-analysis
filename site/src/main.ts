@@ -1,5 +1,5 @@
 import { el, fmt, heatmap, lines, sparkline } from "./charts";
-import { hasText, load, loadPosts, loadText, type Insights, type Post, type Stats, type Term, type Words } from "./data";
+import { hasText, load, loadPosts, loadText, type Insights, type Orders, type Post, type Stats, type Term, type Words } from "./data";
 import { dotPlot } from "./dots";
 
 const TOP: Record<string, number> = { words: 40, phrases: 20 };
@@ -57,7 +57,7 @@ function showSource({ source }: Insights) {
   el("cuts").textContent = `${fmt(source.signatures_cut)} signatures and ${source.headlines_cut} headlines were cut from posts that were kept.`;
 }
 
-function showWords(data: Words, insights: Insights, posts: Promise<Post[]>) {
+function showWords(data: Words, insights: Insights, posts: Promise<Post[]>, orders: Promise<Orders>) {
   const terms: Record<string, Term[]> = {
     words: data.words.map((w) => ({ ...w, label: w.display })),
     phrases: data.phrases.map((p) => ({ ...p, label: p.display, stop: false })),
@@ -75,29 +75,26 @@ function showWords(data: Words, insights: Insights, posts: Promise<Post[]>) {
   const start = inStart.length ? inStart : [terms.words.find((t) => !t.stop)!];
   const interesting = lookupAll(INTERESTING).sort((a, b) => b.count - a.count);
 
+  // The last one was picked last.
   let compared: { term: Term; color: number }[] = [];
-  let active = 0;
 
   const freeColor = () => [0, 1, 2, 3].find((c) => !compared.some((x) => x.color === c))!;
+  const isOn = (term: Term) => compared.some((c) => c.term === term);
 
+  /** Beyond the limit, the oldest one goes. */
   function add(term: Term) {
-    const at = compared.findIndex((c) => c.term === term);
-    if (at >= 0) active = at;
-    else if (compared.length < MAX_COMPARED) active = compared.push({ term, color: freeColor() }) - 1;
+    if (isOn(term)) return;
+    if (compared.length === MAX_COMPARED) compared.shift();
+    compared.push({ term, color: freeColor() });
+  }
+
+  function toggle(term: Term) {
+    if (isOn(term)) compared = compared.filter((c) => c.term !== term);
+    else add(term);
+    update();
   }
 
   const atStart = () => compared.length === start.length && compared.every((c, i) => c.term === start[i]);
-
-  /** Replaces the active term, so the others stay in the comparison, except in the view the site opens with. */
-  function select(term: Term) {
-    const at = compared.findIndex((c) => c.term === term);
-    if (at >= 0) active = at;
-    else if (atStart()) {
-      compared = [];
-      add(term);
-    } else if (compared.length) compared[active] = { term, color: compared[active].color };
-    else add(term);
-  }
 
   const seriesColor = (i: number) => getComputedStyle(document.documentElement).getPropertyValue("--series").split(",")[i].trim();
 
@@ -113,23 +110,20 @@ function showWords(data: Words, insights: Insights, posts: Promise<Post[]>) {
   }
 
   function chips() {
-    el("chips").replaceChildren(...(compared.length < 2 ? [] : compared.map(({ term, color }, i) => {
-      const dot = make("i");
-      dot.style.background = seriesColor(color);
-      return make("span", { className: i === active ? "chip active" : "chip" },
-        make("button", { type: "button", onclick: () => { active = i; update(); } }, dot, term.label),
-        make("button", { type: "button", ariaLabel: `Remove ${term.label}`, onclick: () => {
-          compared.splice(i, 1);
-          active = Math.min(active > i ? active - 1 : active, compared.length - 1);
-          update();
-        } }, "×"));
-    })));
+    el("chips").replaceChildren(...(compared.length ? compared.map(({ term }) =>
+      markCompared(make("button", { type: "button", className: "chip", ariaLabel: `Remove ${term.label}`, onclick: () => toggle(term) }, make("span", {}, `${term.label} ×`)), term))
+      : [make("span", { className: "sub" }, "Pick a word to see it here.")]));
+    el("chips").scrollLeft = el("chips").scrollWidth;
+    el("clear").style.visibility = compared.length ? "visible" : "hidden";
   }
 
-  async function examples(term: Term) {
+  async function examples() {
+    const term = compared.at(-1)?.term;
+    el("examples-card").hidden = !term;
+    if (!term) return;
     el("examples-title").textContent = `His most liked posts with “${term.label}”`;
     const all = await posts.then((list) => Promise.all(term.examples.map(async (i) => ({ post: list[i], text: await loadText(list[i]) })))).catch(() => null);
-    if (compared[active].term !== term) return;
+    if (compared.at(-1)?.term !== term) return;
     if (!all) {
       el("examples").textContent = "The posts could not be loaded.";
       return;
@@ -197,9 +191,7 @@ function showWords(data: Words, insights: Insights, posts: Promise<Post[]>) {
 
     el("dots-hint").textContent = matchMedia("(hover: hover)").matches ? "Point at a dot to read the post, click to open it." : "Tap a dot to read the post.";
     light = () => {
-      // The active word goes last, so that it is drawn on top.
       groups = compared.map((c) => ({ ...c, dots: indexes(c.term) }));
-      groups.push(...groups.splice(active, 1));
       for (const highlight of plots) highlight(groups);
       for (const id of ["dots-legend", "reaction-legend"]) el(id).replaceChildren(...compared.flatMap(({ term, color }) => {
         const dot = make("i");
@@ -210,17 +202,49 @@ function showWords(data: Words, insights: Insights, posts: Promise<Post[]>) {
     light();
   }
 
+  let lightOrders: (() => void) | undefined;
+
+  /** On the same time axis as the posts above, the orders of a day hang below each other. The many of the first day fold to the left, where nothing can be. */
+  function showOrders({ orders, about }: Orders, all: Post[]) {
+    const STEP = 4.5;
+    const start = Date.parse(`${data.months[0]}-01T00:00:00Z`);
+    const days = Math.max(...all.map((p) => p.date - start)) / DAY + 1;
+    const onDay: Record<string, number> = {};
+    const row = orders.map((o) => (onDay[o.date] = (onDay[o.date] ?? 0) + 1) - 1);
+    const first = orders[0].date;
+    const rows = Math.max(2, ...Object.entries(onDay).filter(([date]) => date !== first).map(([, n]) => n));
+    el("orders").style.height = `${(rows - 1) * STEP + 22}px`;
+    el("orders").hidden = el("orders-text").hidden = false;
+    const day = new Intl.DateTimeFormat("en-US", { dateStyle: "full", timeZone: "UTC" });
+    const highlight = dotPlot("orders", {
+      points: orders.map((o, i) => ({ x: ((Date.parse(o.date) - start) / DAY + 0.5) / days, y: (row[i] % rows) / (rows - 1), shift: -STEP * Math.floor(row[i] / rows) })),
+      xTicks: () => [], yTicks: [], strip: true,
+      note: { under: onDay[first] - 1, text: `${onDay[first]} on his first day` },
+      tip: (i) => [make("strong", {}, day.format(new Date(orders[i].date))), make("p", {}, orders[i].title),
+        make("span", { className: "sub" }, orders[i].proclamation ? "Proclamation. " : "Executive order. ", make("a", { href: orders[i].url, target: "_blank", rel: "noopener" }, "Open in the Federal Register"))],
+      open: (i) => window.open(orders[i].url, "_blank", "noopener"),
+    });
+    lightOrders = () => {
+      highlight(compared.map((c) => ({ color: c.color, dots: about[key(c.term)] ?? [] })));
+      el("orders-legend").replaceChildren(...compared.flatMap(({ term, color }) => {
+        const dot = make("i");
+        dot.style.background = seriesColor(color);
+        return [make("span", { className: "key" }, dot, `${fmt(about[key(term)]?.length ?? 0)} about “${term.label}”`), " "];
+      }));
+    };
+    lightOrders();
+  }
+
   const rate = (t: Term, i: number) => (10000 * t.monthly[i]) / data.month_words[i];
 
   function detail() {
-    const { term } = compared[active];
-    el("trend-title").textContent = `${compared.map((c) => `“${c.term.label}”`).join(", ")} over time`;
+    const { term } = compared[0] ?? {};
     el("trend-sub").textContent = "Uses per 10,000 words he wrote that month."
-      + (compared.length === 1 ? ` ${fmt(term.count)} uses in ${fmt(term.truths)} posts overall.` : "");
+      + (term && compared.length === 1 ? ` ${fmt(term.count)} uses in ${fmt(term.truths)} posts overall.` : "");
     lines("trend", months, compared.map((c) => ({ name: c.term.label, color: c.color, values: months.map((_, i) => rate(c.term, i)) })),
       (i) => compared.map(({ term: t }) =>
         [`${compared.length > 1 ? `${t.label}: ` : ""}${fmt(rate(t, i), 1)} per 10,000 words`, `${months[i]}, used ${fmt(t.monthly[i])} times`]));
-    void examples(term);
+    void examples();
   }
 
   function ranking() {
@@ -234,7 +258,7 @@ function showWords(data: Words, insights: Insights, posts: Promise<Post[]>) {
 
     el("filler-label").hidden = kind === "phrases";
     el("ranking-title").textContent = query ? `${kind === "words" ? "Words" : "Phrases"} containing “${query}”` : `His top ${top.length} ${kind}`;
-    el("ranking-sub").textContent = "By number of uses. Each line shows use over time, scaled to its own peak. Click one for details.";
+    el("ranking-sub").textContent = "By number of uses. Each line shows use over time, scaled to its own peak. Click words to compare them.";
     el("ranking").hidden = top.length === 0;
     el("no-match").hidden = top.length > 0;
     el("no-match").textContent = kind === "words"
@@ -242,11 +266,11 @@ function showWords(data: Words, insights: Insights, posts: Promise<Post[]>) {
       : "No match. Only phrases used at least 20 times are listed.";
     if (!top.length) return;
 
-    const focused = el("ranking").contains(document.activeElement);
+    const focused = [...el("ranking").children].indexOf(document.activeElement!);
     el("ranking").className = `ranking ${kind}`;
-    el("ranking").replaceChildren(...top.map((t) => markCompared(make("button", { type: "button", ariaPressed: String(t === compared[active].term),
-      title: `In ${fmt(t.truths)} posts`, onclick: () => { select(t); update(); } }, make("span", {}, t.label), make("span", {}, fmt(t.count)), trendLine(t)), t)));
-    if (focused) el("ranking").querySelector<HTMLElement>('[aria-pressed="true"]')?.focus();
+    el("ranking").replaceChildren(...top.map((t) => markCompared(make("button", { type: "button", ariaPressed: String(isOn(t)),
+      title: `In ${fmt(t.truths)} posts`, onclick: () => toggle(t) }, make("span", {}, t.label), make("span", {}, fmt(t.count)), trendLine(t)), t)));
+    if (focused >= 0) (el("ranking").children[focused] as HTMLElement | undefined)?.focus();
   }
 
   function trendLine(t: Term) {
@@ -255,29 +279,30 @@ function showWords(data: Words, insights: Insights, posts: Promise<Post[]>) {
   }
 
   function sparks() {
-    const focused = el("interesting").contains(document.activeElement);
+    const focused = [...el("interesting").children].indexOf(document.activeElement!);
     el("interesting").replaceChildren(
       make("div", { className: "spark-row sub" }, make("span", {}, "Word"), make("span", {}, "Uses"),
         make("span", { className: "span" }, make("span", {}, months[0]), make("span", {}, months[months.length - 1])), make("span", {}, "Peak")),
       ...interesting.map((t) => {
         const rates = months.map((_, i) => rate(t, i));
         const peak = argMax(rates);
-        return markCompared(make("button", { type: "button", className: "spark-row", ariaPressed: String(t === compared[active].term),
-          title: `${months[peak]}: used ${fmt(t.monthly[peak])} times`, onclick: () => { select(t); update(); } },
+        return markCompared(make("button", { type: "button", className: "spark-row", ariaPressed: String(isOn(t)),
+          title: `${months[peak]}: used ${fmt(t.monthly[peak])} times`, onclick: () => toggle(t) },
           make("span", {}, t.label), make("span", {}, fmt(t.count)), trendLine(t),
           make("span", {}, fmt(rates[peak], 1), make("small", {}, ` ${months[peak]}`))), t);
       }));
-    if (focused) el("interesting").querySelector<HTMLElement>('[aria-pressed="true"]')?.focus();
+    if (focused >= 0) (el("interesting").children[focused] as HTMLElement | undefined)?.focus();
   }
 
   function update() {
     chips();
     light?.();
+    lightOrders?.();
     detail();
     ranking();
     sparks();
     for (const { term, button } of monthButtons) markCompared(button, term);
-    setParam("terms", atStart() ? null : compared.map((c) => key(c.term)).join(","));
+    setParam("terms", atStart() || !compared.length ? null : compared.map((c) => key(c.term)).join(","));
   }
 
   const monthButtons: { term: Term; button: HTMLButtonElement }[] = [];
@@ -287,7 +312,7 @@ function showWords(data: Words, insights: Insights, posts: Promise<Post[]>) {
       make("dd", {}, ...m.words.flatMap((w) => {
         const term = byKey.get(w);
         if (!term) return [];
-        const button = make("button", { type: "button", onclick: () => { select(term); update(); } }, term.label);
+        const button = make("button", { type: "button", onclick: () => toggle(term) }, term.label);
         monthButtons.push({ term, button });
         return [button];
       })))));
@@ -295,20 +320,18 @@ function showWords(data: Words, insights: Insights, posts: Promise<Post[]>) {
 
   (new URLSearchParams(location.search).get("terms") ?? "").split(",").map(lookup).forEach((t) => t && add(t));
   if (!compared.length) start.forEach(add);
-  active = 0;
   if (terms.phrases.includes(compared[0].term)) check("kind", "phrases");
 
   el("terms").replaceChildren(...[...terms.words.filter((t) => !t.stop).slice(0, 300), ...terms.phrases].map((t) => make("option", { value: t.label })));
+  el("clear").addEventListener("click", () => { compared = []; update(); });
   search.addEventListener("input", ranking);
   filler.addEventListener("change", ranking);
   onChange("kind", () => { search.value = ""; ranking(); });
   el("compare").addEventListener("submit", (e) => {
     e.preventDefault();
     const term = lookup(compareTerm.value);
-    const full = compared.length === MAX_COMPARED;
-    el("compare-note").textContent = !compareTerm.value.trim() ? "" : !term ? `No data for “${compareTerm.value.trim()}”. Check the spelling. Words used fewer than 5 times are left out.`
-      : full ? `Up to ${MAX_COMPARED} at a time. Remove one first.` : "";
-    if (!term || full) return;
+    el("compare-note").textContent = !compareTerm.value.trim() ? "" : !term ? `No data for “${compareTerm.value.trim()}”. Check the spelling. Words used fewer than 5 times are left out.` : "";
+    if (!term) return;
     add(term);
     compareTerm.value = "";
     update();
@@ -317,12 +340,12 @@ function showWords(data: Words, insights: Insights, posts: Promise<Post[]>) {
     el("combos").append(make("button", { type: "button", className: "plain", onclick: () => {
       compared = [];
       found.forEach(add);
-      active = 0;
       update();
     } }, found.map((t) => t.label).join(", ")));
   }
   showMonths();
   update();
+  Promise.all([orders, posts]).then(([o, all]) => showOrders(o, all), () => {});
   posts.then(showDots, () => { el("dots").textContent = "The posts could not be loaded."; });
 }
 
@@ -351,9 +374,11 @@ function showTiming({ truths, weekday_hour }: Stats) {
 try {
   const posts = loadPosts();
   posts.catch(() => {});
+  const orders = load<Orders>("orders");
+  orders.catch(() => {});
   const [words, stats, insights] = await Promise.all([load<Words>("words"), load<Stats>("stats"), load<Insights>("insights")]);
   showSource(insights);
-  showWords(words, insights, posts);
+  showWords(words, insights, posts, orders);
   showTiming(stats);
 } catch (e) {
   console.error(e);

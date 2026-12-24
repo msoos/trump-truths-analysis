@@ -10,3 +10,5 @@ jq 'map(select(.content | test("complete\\s+(and|&)\\s+total\\s+(re-)?endorsemen
 ./words.py 2nd-presidency-own-words.json site/public/data/words.json site/public/data/posts.json
 ./stats.py 2nd-presidency-own-words.json site/public/data/stats.json
 ./insights.py site/public/data/insights.json
+# Needs the internet, for the Federal Register.
+./orders.py site/public/data/words.json site/public/data/orders.json
