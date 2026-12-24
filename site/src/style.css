@@ -71,6 +71,7 @@ a { color: inherit; }
 .plain { padding: 6px 12px; border: 1px solid var(--axis); border-radius: 6px; background: var(--surface); }
 .post { margin: 12px 0 0; padding: 0 0 12px; border-bottom: 1px solid var(--grid); font-size: 14px; overflow-wrap: anywhere; }
 .post:last-child { border: 0; padding: 0; }
+.post b { display: inline-block; min-width: 20px; margin-right: 6px; border: 1.5px solid; border-radius: 10px; font-size: 12px; line-height: 17px; text-align: center; }
 .post p { margin: 0 0 4px; }
 .post mark { background: none; color: inherit; font-weight: 700; text-decoration: underline 2px var(--accent); text-underline-offset: 3px; }
 .months { margin: 8px 0 0; font-size: 14px; }
