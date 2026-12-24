@@ -1,11 +1,11 @@
 import * as echarts from "echarts/core";
 import { BarChart, HeatmapChart, LineChart } from "echarts/charts";
-import { AriaComponent, GridComponent, MarkLineComponent, MarkPointComponent, TooltipComponent, VisualMapComponent } from "echarts/components";
+import { AriaComponent, GridComponent, MarkLineComponent, TooltipComponent, VisualMapComponent } from "echarts/components";
 import { LabelLayout } from "echarts/features";
 import { SVGRenderer } from "echarts/renderers";
 import type { EChartsCoreOption } from "echarts/core";
 
-echarts.use([BarChart, HeatmapChart, LineChart, AriaComponent, GridComponent, MarkLineComponent, MarkPointComponent, TooltipComponent, VisualMapComponent, LabelLayout, SVGRenderer]);
+echarts.use([BarChart, HeatmapChart, LineChart, AriaComponent, GridComponent, MarkLineComponent, TooltipComponent, VisualMapComponent, LabelLayout, SVGRenderer]);
 
 export const fmt = (n: number, digits = 0) =>
   n.toLocaleString("en-US", { minimumFractionDigits: digits, maximumFractionDigits: digits });
@@ -184,12 +184,12 @@ export function ratioBars(id: string, points: Point[], format: (n: number) => st
   }));
 }
 
-export interface Series { name: string; color: number; values: number[]; dots?: { index: number; text: string }[] }
+export interface Series { name: string; color: number; values: number[] }
 
 export function lines(id: string, labels: string[], series: Series[], tip: (index: number) => Tip[]) {
   const several = series.length > 1;
   draw(id, (t) => ({
-    grid: { left: 4, right: several ? 96 : 16, top: series.some((s) => s.dots?.length) ? 30 : 12, bottom: 4, containLabel: true },
+    grid: { left: 4, right: several ? 96 : 16, top: 12, bottom: 4, containLabel: true },
     tooltip: tooltip(t, tip, "axis"),
     xAxis: { ...categoryAxis(t, labels, endLabels(id, labels.length)), boundaryGap: false },
     yAxis: valueAxis(t),
@@ -202,12 +202,6 @@ export function lines(id: string, labels: string[], series: Series[], tip: (inde
         rich: { dot: { color: t.series[s.color], fontSize: 12 } },
       },
       labelLayout: { moveOverlap: "shiftY" },
-      markPoint: {
-        silent: true, animation: false, symbol: "roundRect", symbolOffset: [0, -15],
-        itemStyle: { color: t.surface, borderColor: t.series[s.color], borderWidth: 1.5 },
-        label: { color: t.ink, fontSize: 12, fontWeight: "bold" },
-        data: (s.dots ?? []).map((d) => ({ coord: [d.index, s.values[d.index]], value: d.text, symbolSize: [12 + 7 * d.text.length, 18] })),
-      },
     })),
   }));
 }

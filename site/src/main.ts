@@ -91,9 +91,7 @@ function showWords(data: Words, insights: Insights, posts: Promise<Post[]>) {
   const search = el("search") as HTMLInputElement;
   const filler = el("filler") as HTMLInputElement;
   const compareTerm = el("compare-term") as HTMLInputElement;
-  const showDots = el("dots") as HTMLInputElement;
   const months = data.months.map((m) => monthName(m));
-  let loaded: Post[] | undefined;
   const key = (t: Term) => t.label.toLowerCase();
   const byKey = new Map([...terms.phrases, ...terms.words].map((t) => [key(t), t]));
   const lookup = (s: string) => byKey.get(s.trim().toLowerCase().replaceAll("’", "'"));
@@ -141,17 +139,6 @@ function showWords(data: Words, insights: Insights, posts: Promise<Post[]>) {
     })));
   }
 
-  /** The month of each example post, numbered as in the list. Posts of the same month share a dot. */
-  function dots(term: Term, all: Post[]) {
-    const byMonth = new Map<number, number[]>();
-    term.examples.forEach((post, i) => {
-      const month = new Date(all[post].created_at).toLocaleDateString("en-CA", { year: "numeric", month: "2-digit", timeZone: "America/New_York" });
-      const index = data.months.indexOf(month);
-      byMonth.set(index, [...(byMonth.get(index) ?? []), i + 1]);
-    });
-    return [...byMonth].map(([index, numbers]) => ({ index, text: numbers.join(",") }));
-  }
-
   async function examples(term: Term) {
     el("examples-title").textContent = `His most liked posts with “${term.label}”`;
     const all = await posts.catch(() => null);
@@ -160,10 +147,10 @@ function showWords(data: Words, insights: Insights, posts: Promise<Post[]>) {
       el("examples").textContent = "The posts could not be loaded.";
       return;
     }
-    el("examples").replaceChildren(...term.examples.map((i, n) => {
+    el("examples").replaceChildren(...term.examples.map((i) => {
       const post = all[i];
       const likes = post.likes === null ? "" : `, ${fmt(post.likes)} likes`;
-      return make("article", { className: "post" }, excerpt(post.text, term.label, showDots.checked ? n + 1 : undefined),
+      return make("article", { className: "post" }, excerpt(post.text, term.label),
         make("span", { className: "sub" }, `${dayName(post.created_at)}${likes}. `,
           make("a", { href: `https://truthsocial.com/@realDonaldTrump/${post.id}`, target: "_blank", rel: "noopener" }, "Open on Truth Social")));
     }));
@@ -176,13 +163,9 @@ function showWords(data: Words, insights: Insights, posts: Promise<Post[]>) {
     el("trend-title").textContent = `${compared.map((c) => `“${c.term.label}”`).join(", ")} over time`;
     el("trend-sub").textContent = "Uses per 10,000 words he wrote that month."
       + (compared.length === 1 ? ` ${fmt(term.count)} uses in ${fmt(term.truths)} posts overall.` : "");
-    el("dots-label").textContent = `Number his most liked posts with “${term.label}”, as in the list of posts`;
-    const drawTrend = (all?: Post[]) => lines("trend", months, compared.map((c) => ({
-      name: c.term.label, color: c.color, values: months.map((_, i) => rate(c.term, i)), dots: all && c.term === term ? dots(term, all) : [],
-    })),
+    lines("trend", months, compared.map((c) => ({ name: c.term.label, color: c.color, values: months.map((_, i) => rate(c.term, i)) })),
       (i) => compared.map(({ term: t }) =>
         [`${compared.length > 1 ? `${t.label}: ` : ""}${fmt(rate(t, i), 1)} per 10,000 words`, `${months[i]}, used ${fmt(t.monthly[i])} times`]));
-    drawTrend(showDots.checked ? loaded : undefined);
 
     el("term-hours-title").textContent = `“${term.label}” by time of day`;
     const step = term.truths < RARE ? 4 : 1;
@@ -276,14 +259,12 @@ function showWords(data: Words, insights: Insights, posts: Promise<Post[]>) {
       update();
     } }, found.map((t) => t.label).join(", ")));
   }
-  showDots.addEventListener("change", detail);
   showMonths();
   update();
-  posts.then((all) => { loaded = all; detail(); }, () => { showDots.parentElement!.hidden = true; });
 }
 
 /** The part of a post around the term, with the term marked. */
-function excerpt(text: string, term: string, number?: number): HTMLElement {
+function excerpt(text: string, term: string): HTMLElement {
   const pattern = term.replace(/[.*+?^${}()|[\]\\]/g, "\\$&").replaceAll("'", "['’]").replace(/\s+/g, "\\s+");
   const m = new RegExp(`(?<![\\p{L}\\d])${pattern}(?![\\p{L}\\d])`, "iu").exec(text);
   const at = m?.index ?? 0;
@@ -291,7 +272,7 @@ function excerpt(text: string, term: string, number?: number): HTMLElement {
   const from = at < 200 ? 0 : text.lastIndexOf(" ", at - 140) + 1;
   const cut = text.indexOf(" ", Math.max(end, from + 340));
   const to = cut < 0 ? text.length : cut;
-  return make("p", {}, number ? make("b", {}, `${number}`) : "", from ? "… " : "", text.slice(from, at), m ? make("mark", {}, m[0]) : "", text.slice(end, to), to < text.length ? " …" : "");
+  return make("p", {}, from ? "… " : "", text.slice(from, at), m ? make("mark", {}, m[0]) : "", text.slice(end, to), to < text.length ? " …" : "");
 }
 
 function showTiming(stats: Stats) {
