@@ -352,7 +352,7 @@ function showThreats(threats: Threat[], all: Post[], { orders }: Orders, firstMo
   const link = (href: string, text: string) => make("a", { href, target: "_blank", rel: "noopener" }, text);
   const rows = threats.map((t) => ({ ...t, said: t.posts.map((id) => byId.get(id)!) })).sort((a, b) => a.said[0].created_at.localeCompare(b.said[0].created_at));
 
-  for (const o of ["as said", "partly", "no", "open"]) el(`count-${o.replace(" ", "-")}`).textContent = fmt(threats.filter((t) => t.outcome === o).length);
+  for (const o of ["came", "partly", "no", "open"]) el(`count-${o}`).textContent = fmt(threats.filter((t) => t.outcome === o).length);
 
   threatPlot("threats", rows.map((t) => ({
     label: t.label, result: t.result, outcome: t.outcome, said: t.said.map((p) => at(p.date)),

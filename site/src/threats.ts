@@ -7,7 +7,7 @@ export interface Row {
   said: number[];
   due?: number;
   end?: number;
-  outcome: "as said" | "partly" | "no" | "open";
+  outcome: "came" | "partly" | "no" | "open";
   /** `full` after a click, with the posts */
   tip: (full: boolean) => Node[];
 }
@@ -46,7 +46,7 @@ export function threatPlot(id: string, rows: Row[], xTicks: (narrow: boolean) =>
     }
     rows.forEach((r, i) => {
       const top = TOP + i * STEP, y = top + 10;
-      const g = svg("g", { class: `threat ${r.outcome.replace(" ", "-")}`, tabindex: 0, role: "button", "aria-label": `${r.label}: ${r.result}` });
+      const g = svg("g", { class: `threat ${r.outcome}`, tabindex: 0, role: "button", "aria-label": `${r.label}: ${r.result}` });
       g.append(svg("rect", { class: "hit", x: 0, y: top, width, height: STEP }));
       const from = x(r.said[0]);
       const due = r.due === undefined ? from : Math.min(x(r.due), width - 1);

@@ -75,7 +75,7 @@ header .sub { margin-top: 2px; }
 .threat .result, .threats .tick { fill: var(--ink-2); font-size: 12px; }
 .threats .month { stroke: var(--grid); }
 .threat { --mark: var(--ink-2); }
-.threat.as-said { --mark: var(--came); }
+.threat.came { --mark: var(--came); }
 .threat.partly { --mark: var(--partly); }
 .threat.no { --mark: var(--never); }
 .threat .said, .threat .end { fill: var(--mark); }
