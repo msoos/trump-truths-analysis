@@ -19,7 +19,7 @@ function grid(id: string, topic: Topic, { before, after }: Market, percent: numb
     return { nodes: postTip(post, { note: `${signed(end(m))} after ${after} hours.${more}`, term }), url: link(post) };
   });
   onWidth(id, (width) => {
-    const columns = Math.floor(width / CELL), cell = width / columns;
+    const side = width < 700 ? 0 : 72, columns = Math.floor((width - side) / CELL), cell = (width - side) / columns;
     const rows: { top: number; up: number; height: number }[] = [];
     let height = 0;
     for (let i = 0; i < topic.moves.length; i += columns) {
@@ -29,9 +29,16 @@ function grid(id: string, topic: Topic, { before, after }: Market, percent: numb
       height += up + down;
     }
     const chart = svg("svg", { width, height });
+    const name = (month: string) => new Date(`${month}-15`).toLocaleDateString("en-US", { month: "short" });
+    if (side) rows.forEach(({ top, up }, i) => {
+      const inRow = topic.moves.slice(i * columns, (i + 1) * columns).map((m) => byId.get(m.posts[0])!.month);
+      const from = inRow[0], to = inRow[inRow.length - 1], [y1, y2] = [from.slice(0, 4), to.slice(0, 4)];
+      chart.append(svg("text", { class: "name", x: 0, y: top + up }, from === to ? name(from) : `${name(from)}–${name(to)}`),
+        svg("text", { class: "faint", x: 0, y: top + up + 15 }, y1 === y2 ? y1 : `${y1}–${y2.slice(2)}`));
+    });
     let month = "";
     topic.moves.forEach((m, i) => {
-      const row = rows[Math.floor(i / columns)], left = (i % columns) * cell + 3, mid = row.top + row.up;
+      const row = rows[Math.floor(i / columns)], left = side + (i % columns) * cell + 3, mid = row.top + row.up;
       const x = (n: number) => left + (n / (before + after)) * (cell - 8);
       const path = (from: number, to: number) => `M${m.path.slice(from, to + 1).map((v, n) => `${x(from + n).toFixed(1)} ${(mid - v * percent).toFixed(1)}`).join("L")}`;
       const post = byId.get(m.posts[0])!;
@@ -42,7 +49,7 @@ function grid(id: string, topic: Topic, { before, after }: Market, percent: numb
       if (named.has(m)) g.append(svg("text", { class: "value", x: x(before + after), y: mid + (end(m) > 0 ? 13 : -6), "text-anchor": "end" }, signed(end(m))));
       if (post.month !== month) {
         month = post.month;
-        g.append(svg("text", { class: "faint", x: left, y: mid - 13 }, new Date(`${month}-15`).toLocaleDateString("en-US", month.endsWith("-01") || !i ? { month: "short", year: "2-digit" } : { month: "short" })));
+        g.append(svg("text", { class: "faint", x: left, y: mid - 13 }, !side && (month.endsWith("-01") || !i) ? `${name(month)} ${month.slice(2, 4)}` : name(month)));
       }
       chart.append(g);
     });
