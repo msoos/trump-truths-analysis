@@ -73,6 +73,19 @@
       </div>
     </section>
 
+    <section id="lookup-section" aria-labelledby="lookup">
+      <h2 id="lookup"><a href="#lookup">Do people look up what he posts about?</a></h2>
+      <p class="sub">Week by week, from the topics where the two move together most to those where they don’t. Each side is scaled to its own peak, on a square-root scale. The number is their rank correlation: 1 is in step, 0 is unrelated.</p>
+      <p class="sub"><span class="key"><i style="background: var(--accent)"></i>his posts, up</span> <span class="key"><i style="background: var(--selected)"></i>views of the Wikipedia article, down</span></p>
+      <div id="looked-up" class="looked-up"></div>
+    </section>
+
+    <section id="caps-section" aria-labelledby="caps">
+      <h2 id="caps"><a href="#caps">Words he puts in ALL CAPS</a></h2>
+      <p class="sub">How often he wrote each word in capitals, by month: the ten most frequent, and ten picked by hand. Acronyms, filler words and “MAKE AMERICA GREAT AGAIN” are left out. The gray bars are totals.</p>
+      <div id="shouted" class="chart shouted"></div>
+    </section>
+
     <section aria-labelledby="likes">
       <h2 id="likes"><a href="#likes">Length and likes</a></h2>
       <p class="sub">The same posts: further right is longer, higher up has more likes. <span id="reaction-sub"></span></p>
@@ -101,6 +114,12 @@
       <p class="sub">The tone was judged by reading each post. Endorsement posts are left out, so there is less praise than he gave.</p>
     </section>
 
+    <section id="approval-section" aria-labelledby="approval">
+      <h2 id="approval"><a href="#approval">His approval rating</a></h2>
+      <p class="sub">Each dot is a poll. The lines are the average of the last 14 days, with each pollster counted once.</p>
+      <div id="polls" class="chart polls"></div>
+    </section>
+
     <section aria-labelledby="hours">
       <h2 id="hours"><a href="#hours">When he posts</a></h2>
       <div class="grid">
@@ -112,7 +131,8 @@
     </section>
 
     <section class="card about" aria-label="Data source">
-      <p class="sub">Data: <a href="https://ix.cnn.io/data/truth-social/truth_archive.json">CNN’s Truth Social archive</a>, orders from the <a href="https://www.federalregister.gov/presidential-documents">Federal Register</a>, which publishes them days after signing. <span id="updated"></span></p>
+      <p class="sub">Data: <a href="https://ix.cnn.io/data/truth-social/truth_archive.json">CNN’s Truth Social archive</a>, orders from the <a href="https://www.federalregister.gov/presidential-documents">Federal Register</a>, which publishes them days after signing,
+      polls from <a href="https://votehub.com/polls/">VoteHub</a>, page views from <a href="https://pageviews.wmcloud.org/">Wikimedia</a>. <span id="updated"></span></p>
       <details>
         <summary>How the posts were filtered</summary>
         <table><tbody id="steps"></tbody></table>

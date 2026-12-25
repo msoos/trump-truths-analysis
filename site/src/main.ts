@@ -1,12 +1,12 @@
-import { el, fmt, heatmap, lines, sparkline } from "./charts";
+import { el, fmt, heatmap, lines, make, sparkline } from "./charts";
+import { showContext, type Context } from "./context";
 import { hasText, load, loadPosts, loadText, type Insights, type Orders, type Person, type Post, type Stats, type Term, type Threat, type Words } from "./data";
-import { dotPlot } from "./dots";
+import { DAY, dotPlot, monthTicks } from "./dots";
 import { threatPlot } from "./threats";
 
 const TOP: Record<string, number> = { words: 40, phrases: 20 };
 const INTERESTING = ["iran", "biden", "tariffs", "russia", "china", "crime", "dumocrats", "ukraine", "israel", "obama", "venezuela", "putin", "epstein", "elon", "zelenskyy",
   "canada", "oil", "nuclear", "border", "maga", "hoax", "inflation", "ballroom", "nato", "golf", "harvard", "ai", "powell", "hamas", "greenland"];
-const DAY = 86_400_000;
 const MAX_COMPARED = 4;
 const START = ["iran", "tariffs"];
 const DAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
@@ -28,28 +28,11 @@ const check = (name: string, value: string) => {
 const onChange = (name: string, fn: () => void) =>
   document.querySelectorAll(`input[name="${name}"]`).forEach((i) => i.addEventListener("change", fn));
 
-function make<K extends keyof HTMLElementTagNameMap>(tag: K, props: Partial<HTMLElementTagNameMap[K]> = {}, ...children: (Node | string)[]) {
-  const e = Object.assign(document.createElement(tag), props);
-  e.append(...children);
-  return e;
-}
-
 function setParam(name: string, value: string | null) {
   const url = new URL(location.href);
   if (value) url.searchParams.set(name, value);
   else url.searchParams.delete(name);
   history.replaceState(null, "", url);
-}
-
-function monthTicks(start: number, days: number, step: number) {
-  const first = new Date(start);
-  const ticks = [];
-  for (let m = 0; ; m += step) {
-    const date = new Date(Date.UTC(first.getUTCFullYear(), first.getUTCMonth() + m, 1));
-    const at = (date.getTime() - start) / DAY / days;
-    if (at >= 1) return ticks;
-    ticks.push({ at, label: date.toLocaleDateString("en-US", { month: "short", year: m === 0 || date.getUTCMonth() === 0 ? "numeric" : undefined, timeZone: "UTC" }) });
-  }
 }
 
 function showSource({ source }: Insights) {
@@ -436,6 +419,7 @@ try {
   showTiming(stats);
   Promise.all([load<Person[]>("people"), posts]).then(([p, all]) => showPeople(p, all, words.months[0]), () => { el("people-section").hidden = true; });
   Promise.all([load<Threat[]>("threats"), posts, orders]).then(([t, all, o]) => showThreats(t, all, o, words.months[0]), () => { el("threats-section").hidden = true; });
+  load<Context>("context").then(showContext).catch(() => { for (const id of ["lookup", "caps", "approval"]) el(`${id}-section`).hidden = true; });
 } catch (e) {
   console.error(e);
   el("error").textContent = "The data could not be loaded. The site has to be opened through a web server, not as a local file.";

@@ -1,11 +1,11 @@
 import * as echarts from "echarts/core";
-import { BarChart, HeatmapChart, LineChart } from "echarts/charts";
+import { BarChart, HeatmapChart, LineChart, ScatterChart } from "echarts/charts";
 import { AriaComponent, GridComponent, TooltipComponent, VisualMapComponent } from "echarts/components";
 import { LabelLayout } from "echarts/features";
 import { SVGRenderer } from "echarts/renderers";
 import type { EChartsCoreOption } from "echarts/core";
 
-echarts.use([BarChart, HeatmapChart, LineChart, AriaComponent, GridComponent, TooltipComponent, VisualMapComponent, LabelLayout, SVGRenderer]);
+echarts.use([BarChart, HeatmapChart, LineChart, ScatterChart, AriaComponent, GridComponent, TooltipComponent, VisualMapComponent, LabelLayout, SVGRenderer]);
 
 export const fmt = (n: number, digits = 0) =>
   n.toLocaleString("en-US", { minimumFractionDigits: digits, maximumFractionDigits: digits });
@@ -13,6 +13,12 @@ export const fmt = (n: number, digits = 0) =>
 export function el(id: string): HTMLElement {
   const e = document.getElementById(id);
   if (!e) throw new Error(`Missing #${id}`);
+  return e;
+}
+
+export function make<K extends keyof HTMLElementTagNameMap>(tag: K, props: Partial<HTMLElementTagNameMap[K]> = {}, ...children: (Node | string)[]) {
+  const e = Object.assign(document.createElement(tag), props);
+  e.append(...children);
   return e;
 }
 
@@ -128,13 +134,13 @@ export function lines(id: string, labels: string[], series: Series[], tip: (inde
 interface HeatTips { cell: (x: number, y: number) => Tip; column: (x: number) => Tip; row: (y: number) => Tip }
 
 /** Heatmap with the column totals above it and the row totals to its right. */
-export function heatmap(id: string, xs: string[], ys: string[], grid: number[][], tips: HeatTips) {
+export function heatmap(id: string, xs: string[], ys: string[], grid: number[][], tips: HeatTips, { left = 40, unit = "posts", most }: { left?: number; unit?: string; most?: number } = {}) {
   const cells = grid.flatMap((row, y) => row.map((v, x) => [x, y, v]));
-  const max = Math.max(...cells.map((c) => c[2]));
+  const max = most ?? Math.max(...cells.map((c) => c[2]));
   const byColumn = xs.map((_, x) => grid.reduce((n, row) => n + row[x], 0));
   const byRow = grid.map((row) => row.reduce((n, v) => n + v, 0));
   const narrow = el(id).clientWidth < 700;
-  const left = 40, right = narrow ? 76 : 150, top = 76, bottom = 68;
+  const right = narrow ? 76 : 150, top = 76, bottom = 68;
   draw(id, (t) => {
     const total = (values: number[], position: string, show: boolean, tip: (i: number) => Tip) => ({
       type: "bar", data: values, barCategoryGap: "20%", itemStyle: { color: t.axis }, emphasis: { itemStyle: { color: t.ink2 } },
@@ -156,7 +162,7 @@ export function heatmap(id: string, xs: string[], ys: string[], grid: number[][]
       ],
       visualMap: {
         min: 0, max, seriesIndex: 0, orient: "horizontal", left: 0, bottom: 0, itemWidth: 12, itemHeight: 140,
-        text: [`${fmt(max)} posts`, "0"], textStyle: { color: t.ink2, fontSize: 12 }, inRange: { color: t.heat },
+        text: [`${fmt(max)}${most ? " or more" : ""} ${unit}`, "0"], textStyle: { color: t.ink2, fontSize: 12 }, inRange: { color: t.heat },
       },
       series: [
         { type: "heatmap", data: cells, itemStyle: { borderColor: t.page, borderWidth: 1 }, emphasis: { itemStyle: { borderColor: t.ink } } },
@@ -183,4 +189,27 @@ export function sparkline(values: number[], peak: number): SVGSVGElement {
     svg.append(path);
   }
   return svg;
+}
+
+export type Poll = [day: string, approve: number, disapprove: number, pollster: string];
+
+export function pollChart(id: string, polls: Poll[], average: [day: string, approve: number, disapprove: number][]) {
+  const names = ["Approve", "Disapprove"];
+  const date = (d: string) => new Date(d).toLocaleDateString("en-US", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
+  draw(id, (t) => {
+    const colors = [t.series[2], t.series[0]];
+    return {
+      useUTC: true,
+      grid: { left: 36, right: 104, top: 12, bottom: 24 },
+      tooltip: tooltip(t, (i) => [[`${fmt(polls[i][1])}% approve, ${fmt(polls[i][2])}% disapprove`, `${polls[i][3]}, ${date(polls[i][0])}`]]),
+      xAxis: { type: "time", min: average[0][0], max: average[average.length - 1][0], splitNumber: el(id).clientWidth < 700 ? 3 : 8, axisLine: { lineStyle: { color: t.axis } }, axisTick: { show: false },
+        axisLabel: { color: t.ink2, fontSize: 12, hideOverlap: true, formatter: { year: "{MMM} {yyyy}", month: "{MMM}" } } },
+      yAxis: { ...valueAxis(t), scale: true, axisLabel: { color: t.ink2, fontSize: 12, formatter: "{value}%" } },
+      series: names.flatMap((name, k) => [
+        { type: "scatter", data: polls.map((p) => [p[0], p[k + 1]]), symbolSize: 5, itemStyle: { color: colors[k], opacity: 0.25 } },
+        { type: "line", data: average.map((a) => [a[0], a[k + 1]]), showSymbol: false, silent: true, tooltip: { show: false }, color: colors[k], lineStyle: { width: 2.5 },
+          endLabel: { show: true, color: t.ink, fontSize: 12, formatter: `${name} ${fmt(average[average.length - 1][k === 0 ? 1 : 2])}%` } },
+      ]),
+    };
+  });
 }

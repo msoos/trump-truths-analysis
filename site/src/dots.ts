@@ -26,6 +26,19 @@ interface Plot {
   open: (index: number) => void;
 }
 
+export const DAY = 86_400_000;
+
+export function monthTicks(start: number, days: number, step: number) {
+  const first = new Date(start);
+  const ticks = [];
+  for (let m = 0; ; m += step) {
+    const date = new Date(Date.UTC(first.getUTCFullYear(), first.getUTCMonth() + m, 1));
+    const at = (date.getTime() - start) / DAY / days;
+    if (at >= 1) return ticks;
+    ticks.push({ at, label: date.toLocaleDateString("en-US", { month: "short", year: m === 0 || date.getUTCMonth() === 0 ? "numeric" : undefined, timeZone: "UTC" }) });
+  }
+}
+
 const FONT = "system-ui, -apple-system, 'Segoe UI', sans-serif";
 const REACH = 14;
 
