@@ -29,7 +29,7 @@ All times are converted from UTC to Washington time (`local_time` in `words.py`)
 `words.json`:
 - `source` totals, `months` (labels for each `monthly` array), `month_words` (use to normalise)
 - `words` (used 5+ times): `count`, `truths` (number containing it), `caps` (times in ALL CAPS),
-  `stop` (common filler word; hidden by default), `monthly`,
+  `stop` (common filler word), `monthly`,
   `posts` (indexes into `posts.json` of all posts containing it: the first one, then the steps to each next one),
   `examples` (indexes into `posts.json`, most liked first)
 - `phrases` (2-4 words, used 20+ times, plus `SET_PHRASES`); fragments of a longer phrase are dropped
@@ -69,7 +69,7 @@ Don't delete `hourly.json`: Yahoo drops prices older than two years.
 
 `court-quotes.json`: edited by hand, not generated. What he said about rulings: `id`, `side` (about a win or a loss), `label` (quote), `about`.
 
-`topics.json`: edited by hand, not generated. Topics in the weekly chart: `label`, `kind` (colour), `terms` (words or phrases in `words.json`; a post counts once).
+`topics.json`: edited by hand, not generated. Topics in the weekly chart: `label`, `kind` (colour), `terms` (words or phrases in `words.json`; a post counts once), `every` (draw scattered mentions too).
 
 `news.json`: per topic, `around` (coverage on the days in the outer `around` relative to his posts, 1 = average of those days, over `days` days with posts), and `posts` and `news` (percent of coverage, null if GDELT has no data) for each of `weeks`, all in UTC days. Topics with fewer than 10 such days are dropped. GDELT often answers 429; `news.py` keeps what it has, so run it again.
 

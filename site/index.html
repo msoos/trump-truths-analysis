@@ -32,20 +32,10 @@
             <p class="sub">A hand-picked list, by number of uses. Each line shows use over time, scaled to its own peak, which is given after it in uses per 10,000 words that month. Click words to compare them, up to four.</p>
             <div id="interesting" class="sparks"></div>
           </article>
-          <article class="card ranking-card">
-            <h3 id="most-used"><a id="ranking-title" href="#most-used"></a></h3>
-            <p id="ranking-sub" class="sub"></p>
-            <div class="controls">
-              <fieldset class="switch">
-                <legend class="visually-hidden">Show</legend>
-                <label><input type="radio" name="kind" value="words" checked><span>Words</span></label>
-                <label><input type="radio" name="kind" value="phrases"><span>Phrases</span></label>
-              </fieldset>
-              <input id="search" type="search" placeholder="Search" aria-label="Search words or phrases" autocomplete="off">
-              <label id="filler-label"><input id="filler" type="checkbox"> Include filler words (the, and, to)</label>
-            </div>
-            <div id="ranking" class="ranking"></div>
-            <p id="no-match" class="sub" hidden></p>
+          <article class="card phrases-card">
+            <h3 id="phrases"><a href="#phrases">His favorite phrases</a></h3>
+            <p class="sub">The ten he uses most, without a few plain ones like “United States”. Click one to compare it.</p>
+            <div id="top-phrases" class="sparks phrases"></div>
           </article>
           <article id="examples-card" class="card examples-card">
             <h3 id="examples-title"></h3>
@@ -70,9 +60,9 @@
 
     <section id="topics-section" aria-labelledby="by-month">
       <h2 id="by-month"><a href="#by-month">What he was posting about, week by week</a></h2>
-      <p class="sub">Each bar is a week, and its height the number of posts that mention the topic, on one scale for all. <span class="key box"><i style="background: var(--abroad)"></i>Abroad</span> <span class="key box"><i style="background: var(--partly)"></i>Economy</span> <span class="key box"><i style="background: var(--never)"></i>Opponents</span> <span class="key box"><i style="background: var(--us)"></i>Elections</span> <span class="key box"><i style="background: var(--ink-2)"></i>At home</span></p>
+      <p class="sub">Each bar is a week, and its height the number of posts that mention the topic, on one scale for all. A topic always stays in the same row.</p>
       <div id="topics-chart" class="plot"></div>
-      <p class="sub">Topics picked by hand, found by their words, so one post can count for several. Scattered mentions are left out: only runs of at least 7 posts, with 4 in one week, are drawn.</p>
+      <p class="sub">Topics picked by hand, found by their words, so one post can count for several. Scattered mentions are left out: only runs of at least 7 posts, with 4 in one week, are drawn. For his building projects every mention is.</p>
     </section>
 
     <section id="approval-section" aria-labelledby="approval">

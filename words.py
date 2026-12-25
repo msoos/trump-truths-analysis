@@ -10,7 +10,7 @@ from zoneinfo import ZoneInfo
 WASHINGTON = ZoneInfo("America/New_York")
 MIN_COUNT = 5
 MIN_PHRASE = 20
-EXAMPLES = 4
+EXAMPLES = 2
 
 STOP = set("""a about above after again against all almost also although always am among an and any anyone anything are
 around as at away back be became because become been before being below between both but by came can cannot come comes

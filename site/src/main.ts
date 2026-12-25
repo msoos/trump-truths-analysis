@@ -10,9 +10,9 @@ import { showPrices, type PriceClaim, type Prices } from "./prices";
 import { showSchedule, type Day, type Schedule } from "./schedule";
 import { threatPlot } from "./threats";
 
-const TOP: Record<string, number> = { words: 40, phrases: 20 };
 const INTERESTING = ["iran", "biden", "tariffs", "russia", "china", "crime", "dumocrats", "ukraine", "israel", "obama", "venezuela", "putin", "epstein", "elon", "zelenskyy",
   "canada", "oil", "nuclear", "border", "maga", "hoax", "inflation", "ballroom", "nato", "golf", "harvard", "ai", "powell", "hamas", "greenland", "war", "peace"];
+const NAMES_ONLY = ["united states", "white house", "new york", "great state"];
 const MAX_COMPARED = 4;
 const START = ["war", "peace"];
 const DAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
@@ -26,13 +26,6 @@ const monthName = (m: string) =>
   new Date(`${m}-15T00:00:00Z`).toLocaleDateString("en-US", { month: "short", year: "numeric", timeZone: "UTC" });
 const dayName = (iso: string) =>
   new Date(iso).toLocaleDateString("en-US", { day: "numeric", month: "long", year: "numeric", timeZone: "America/New_York" });
-const checked = (name: string) => document.querySelector<HTMLInputElement>(`input[name="${name}"]:checked`)!.value;
-const check = (name: string, value: string) => {
-  const input = document.querySelector<HTMLInputElement>(`input[name="${name}"][value="${value}"]`);
-  if (input) input.checked = true;
-};
-const onChange = (name: string, fn: () => void) =>
-  document.querySelectorAll(`input[name="${name}"]`).forEach((i) => i.addEventListener("change", fn));
 
 function setParam(name: string, value: string | null) {
   const url = new URL(location.href);
@@ -52,8 +45,6 @@ function showWords(data: Words, posts: Promise<Post[]>, orders: Promise<Orders>)
     words: data.words.map((w) => ({ ...w, label: w.display })),
     phrases: data.phrases.map((p) => ({ ...p, label: p.display, stop: false })),
   };
-  const search = el("search") as HTMLInputElement;
-  const filler = el("filler") as HTMLInputElement;
   const months = data.months.map((m) => monthName(m));
   const key = (t: Term) => t.label.toLowerCase();
   const byKey = new Map([...terms.phrases, ...terms.words].map((t) => [key(t), t]));
@@ -63,6 +54,8 @@ function showWords(data: Words, posts: Promise<Post[]>, orders: Promise<Orders>)
   const inStart = lookupAll(START);
   const start = inStart.length ? inStart : [terms.words.find((t) => !t.stop)!];
   const interesting = lookupAll(INTERESTING).sort((a, b) => b.count - a.count);
+
+  const favorites = terms.phrases.filter((t) => !NAMES_ONLY.includes(key(t))).slice(0, 10);
 
   // The last one was picked last.
   let compared: { term: Term; color: number }[] = [];
@@ -239,49 +232,18 @@ function showWords(data: Words, posts: Promise<Post[]>, orders: Promise<Orders>)
     void examples();
   }
 
-  function ranking() {
-    const kind = checked("kind");
-    const query = search.value.trim().toLowerCase().replaceAll("’", "'");
-    const wantFiller = filler.checked || query !== "";
-    const found = terms[kind].filter((t) => (wantFiller || !t.stop) && key(t).includes(query));
-    const exact = found.findIndex((t) => key(t) === query);
-    if (exact > 0) found.unshift(...found.splice(exact, 1));
-    const top = found.slice(0, TOP[kind]);
-
-    el("filler-label").hidden = kind === "phrases";
-    el("ranking-title").textContent = query ? `${kind === "words" ? "Words" : "Phrases"} containing “${query}”` : `His top ${top.length} ${kind}`;
-    el("ranking-sub").textContent = "By number of uses. Each line shows use over time, scaled to its own peak. Click words to compare them.";
-    el("ranking").hidden = top.length === 0;
-    el("no-match").hidden = top.length > 0;
-    el("no-match").textContent = kind === "words"
-      ? "No match. Only words used at least 5 times are listed."
-      : "No match. Only phrases used at least 20 times are listed.";
-    if (!top.length) return;
-
-    const focused = [...el("ranking").children].indexOf(document.activeElement!);
-    el("ranking").className = `ranking ${kind}`;
-    el("ranking").replaceChildren(...top.map((t) => markCompared(make("button", { type: "button", ariaPressed: String(isOn(t)),
-      title: `In ${fmt(t.truths)} posts`, onclick: () => toggle(t) }, make("span", {}, t.label), make("span", {}, fmt(t.count)), trendLine(t)), t)));
-    if (focused >= 0) (el("ranking").children[focused] as HTMLElement | undefined)?.focus({ preventScroll: true });
-  }
-
-  function trendLine(t: Term) {
-    const rates = months.map((_, i) => rate(t, i));
-    return sparkline(rates, argMax(rates));
-  }
-
-  function sparks() {
-    const focused = [...el("interesting").children].indexOf(document.activeElement!);
-    el("interesting").replaceChildren(
-      ...interesting.map((t) => {
+  function sparks(id: string, list: Term[]) {
+    const focused = [...el(id).children].indexOf(document.activeElement!);
+    el(id).replaceChildren(
+      ...list.map((t) => {
         const rates = months.map((_, i) => rate(t, i));
         const peak = argMax(rates);
         return markCompared(make("button", { type: "button", className: "spark-row", ariaPressed: String(isOn(t)),
           title: `Peak in ${months[peak]}: used ${fmt(t.monthly[peak])} times`, onclick: () => toggle(t) },
-          make("span", {}, t.label), make("span", {}, fmt(t.count)), trendLine(t),
+          make("span", {}, t.label), make("span", {}, fmt(t.count)), sparkline(rates, peak),
           make("span", {}, fmt(rates[peak], 1))), t);
       }));
-    if (focused >= 0) (el("interesting").children[focused] as HTMLElement | undefined)?.focus({ preventScroll: true });
+    if (focused >= 0) (el(id).children[focused] as HTMLElement | undefined)?.focus({ preventScroll: true });
   }
 
   function update() {
@@ -289,19 +251,15 @@ function showWords(data: Words, posts: Promise<Post[]>, orders: Promise<Orders>)
     light?.();
     lightOrders?.();
     detail();
-    ranking();
-    sparks();
+    sparks("interesting", interesting);
+    sparks("top-phrases", favorites);
     setParam("terms", atStart() || !compared.length ? null : compared.map((c) => key(c.term)).join(","));
   }
 
   (new URLSearchParams(location.search).get("terms") ?? "").split(",").map(lookup).forEach((t) => t && add(t));
   if (!compared.length) start.forEach(add);
-  if (terms.phrases.includes(compared[0].term)) check("kind", "phrases");
 
   el("clear").addEventListener("click", () => { compared = []; update(); });
-  search.addEventListener("input", ranking);
-  filler.addEventListener("change", ranking);
-  onChange("kind", () => { search.value = ""; ranking(); });
   update();
   Promise.all([orders, posts]).then(([o, all]) => showOrders(o, all), () => {});
   Promise.all([posts, load<ReplyLabel[]>("replies").catch(() => [])]).then(([all, labels]) => showDots(all, labels), () => { el("dots").textContent = "The posts could not be loaded."; });
