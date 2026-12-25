@@ -75,11 +75,22 @@ They work from the text only, so a few mistakes remain.
 ./insights.py site/public/data/insights.json
 ./orders.py site/public/data/words.json site/public/data/orders.json
 ./context.py 2nd-presidency-own-words.json site/public/data/context.json
+./schedule.py 2nd-presidency-own-words.json site/public/data/days.json site/public/data/schedule.json
+./prices.py site/public/data/prices.json
+./market.py 2nd-presidency-own-words.json hourly.json site/public/data/market.json
+./courts.py 2nd-presidency-own-words.json rulings.json site/public/data/courts.json
+./news.py 2nd-presidency-own-words.json site/public/data/news.json
 ```
 `orders.py` downloads executive orders and proclamations from the Federal Register, without ceremonial ones. An order is about a word
 if it is in the title or used 3 or more times; for tariffs, wording such as "rate of duty" counts too.
-`context.py` downloads approval polls (VoteHub), his schedule (Factba.se) and Wikipedia page views.
-Word counts and lengths ignore links; word counts also ignore @handles.
+`context.py` downloads approval polls (VoteHub) and Wikipedia page views; `schedule.py` his schedule (Factba.se).
+`prices.py` downloads gasoline and egg prices (BLS), mortgage rates (Freddie Mac), oil and the Dow (Yahoo Finance).
+`market.py` compares hourly S&P 500 and Brent futures (Yahoo Finance) around his posts with other hours of nearby days.
+Yahoo keeps only two years of hourly prices, so `hourly.json` collects them and can't be rebuilt later.
+`courts.py` downloads Just Security's litigation tracker. Who won is worked out from the type and summary of each ruling;
+decisions on appeal were judged by reading them, in `rulings.json`.
+`news.py` downloads the daily share of US online news about a topic (GDELT) and averages it over the days around his posts, up to a week before and after.
+Word counts ignore links and @handles.
 Hours, weekdays and months are in Washington time.
 When a post is shown, its likes are compared with the median post of the same month, because typical counts vary about fivefold between months.
 

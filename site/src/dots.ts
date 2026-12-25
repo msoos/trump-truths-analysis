@@ -14,6 +14,8 @@ interface Plot {
   strip?: boolean;
   /** Larger dots, for a chart with few of them */
   large?: boolean;
+  /** Written next to a dot, if there is room */
+  labels?: { dot: number; text: string }[];
   /** Written below the dots, starting under this one */
   note?: { under: number; text: string };
   xTitle?: string;
@@ -44,7 +46,7 @@ export function monthTicks(start: number, days: number, step: number) {
 const FONT = "system-ui, -apple-system, 'Segoe UI', sans-serif";
 const REACH = 14;
 
-export function dotPlot(id: string, { points, xTicks, yTicks, strip, large, note, xTitle, yTitle, left = 44, names, asides, tip, open }: Plot) {
+export function dotPlot(id: string, { points, xTicks, yTicks, strip, large, labels = [], note, xTitle, yTitle, left = 44, names, asides, tip, open }: Plot) {
   const top = strip ? 3 : 8, bottom = strip ? 19 : xTitle ? 44 : 24;
   const box = el(id);
   const canvas = document.createElement("canvas");
@@ -141,6 +143,34 @@ export function dotPlot(id: string, { points, xTicks, yTicks, strip, large, note
       c.fillStyle = t.series[g.color];
       plot(g.dots, narrow ? 1.8 : 2.6);
       c.fill();
+    }
+    c.fillStyle = t.ink;
+    plot(labels.map((l) => l.dot).filter((i) => !groups.some((g) => g.dots.includes(i))), narrow ? 1.8 : 2.6);
+    c.fill();
+    if (!narrow) {
+      c.font = `12px ${FONT}`;
+      c.textBaseline = "middle";
+      const taken: { from: number; to: number; at: number }[] = [];
+      for (const { dot, text } of labels) {
+        const d = points[dot];
+        if (!d) continue;
+        const px = dotX(d), size = c.measureText(text).width;
+        const free = (from: number, at: number) => from > left && from + size < width - right() && at > 6
+          && !taken.some((t) => from < t.to + 6 && from + size + 6 > t.from && Math.abs(t.at - at) < 13)
+          && !points.some((p, i) => p && i !== dot && dotX(p) > from - 4 && dotX(p) < from + size + 4 && Math.abs(y(p.y) - at) < 8);
+        const spot = [0, -5, 5].flatMap((shift) => [px + 8, px - 8 - size].map((from) => ({ from, at: y(d.y) + shift }))).find((s) => free(s.from, s.at));
+        if (!spot) continue;
+        const { from, at } = spot;
+        taken.push({ from, to: from + size, at });
+        c.textAlign = "left";
+        c.lineWidth = 3;
+        c.strokeStyle = t.page;
+        c.strokeText(text, from, at);
+        c.fillStyle = t.ink;
+        c.fillText(text, from, at);
+      }
+      c.lineWidth = 1;
+      c.textBaseline = "alphabetic";
     }
     if (hovered >= 0) {
       c.strokeStyle = t.ink;

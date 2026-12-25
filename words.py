@@ -95,10 +95,6 @@ def display(forms):
     return max(forms, key=lambda f: (not f.isupper(), forms[f]))
 
 
-def text_length(t):
-    return len(re.sub(r"\s+", " ", clean(t["content"]).replace(" | ", " ")).strip())
-
-
 def like_ratios(truths):
     """Likes compared with the median post of the same month, as audience size changes over time."""
     months = [local_time(t).strftime("%Y-%m") for t in truths]
@@ -186,7 +182,7 @@ def main(src, dst, posts_dst):
     json.dump(posts, open(posts_dst, "w"), ensure_ascii=False, separators=(",", ":"))
     # The site loads the index at once, and the texts of a month only when one of them is shown.
     index = {k: [p[k] for p in posts] for k in ("id", "created_at", "likes")}
-    index |= {"length": [text_length(t) for t in truths], "ratio": like_ratios(truths)}
+    index |= {"replies": [t.get("replies_count") for t in truths], "ratio": like_ratios(truths)}
     json.dump(index, open(Path(posts_dst).with_name("index.json"), "w"), separators=(",", ":"))
     texts = defaultdict(list)
     for t in truths:

@@ -36,14 +36,14 @@ All times are converted from UTC to Washington time (`local_time` in `words.py`)
 
 `stats.json`: weekday (Monday first) x hour grid of the final posts.
 
-`insights.json`: `source` (filter counts, shown on the site), `months` (up to 5 words that stand out, each in 5+ posts and twice as many as expected), `capitals` (share of words in ALL CAPS).
+`insights.json`: `source` (filter counts, shown on the site), `capitals` (share of words in ALL CAPS).
 `posts.json`: the final posts, only for download. The site loads `index.json` (one array each of `id`, `created_at`, `likes`,
-`length` in characters and `ratio` of likes to the month's median post, same order)
+`replies` and `ratio` of likes to the month's median post, same order)
 and, when a post is shown, the texts of its month (Washington time, same order) from `texts/<month>.json`. `removed.json`: what steps 4-7 cut, for download.
 
 `orders.json`: `orders` (date signed, title, `proclamation`, `url`) and `about` (lowercase word or phrase to indexes into `orders`). Texts are cached in `.orders-cache/`.
 
-`context.json`: `approval` (`polls` and their 14-day `average`), `golf` (`days` with golf, `visits` to a club with known times, ids of the `posts` in between), `shouted` (words in ALL CAPS by month: the 10 most frequent and `PICKED`),
+`context.json`: `approval` (`polls` and their 14-day `average`),
 `looked_up` (his posts and Wikipedia views for each of `weeks`, `r` is their rank correlation).
 Downloads are cached in `.context-cache/`.
 
@@ -52,8 +52,29 @@ Downloads are cached in `.context-cache/`.
 
 `ratings.json`: edited by hand, not generated. His posts that praise his own ratings: `id`, `quote`, `best` (says they are the best ever), `figure` (approval he names; not those among Republicans only), `label` (quote written in the chart, on line `row` from 0 to 2).
 
-`golf.json`: edited by hand, not generated. Quotes written in the golf chart: `id`, `label`, `row` (1 to 3 above the chart, -1 and -2 below).
-
 `people.json`: edited by hand, not generated. People he names: `label` (short name), `quote` (his words), and the ids of the posts naming them in `kind`, `neutral`, `harsh`.
+
+`schedule.json`: `rate` (posts per 10 hours at each place, 6 am to midnight) and `days` ([from minute, to minute, place] for the days in `days.json`). Between two entries he is taken to stay where he was.
+
+`days.json`: edited by hand, not generated. Busy days: `date`, `title`, `id` and `label` (post quoted in the chart), `names` (what to call `us` or `abroad`, a list if he made several stops). `schedule.py` says when a busier day is missing.
+
+`prices.json`: [day, price] for `gasoline`, `eggs`, `mortgage`, `oil`, `dow`.
+
+`market.json`: `tariffs` (S&P 500) and `iran` (Brent): `moves` (`posts` in the same hour, `path` in percent by hour from `before` to `after`),
+`typical` (median move after such posts), `usual` (after other hours within two days of one).
+Don't delete `hourly.json`: Yahoo drops prices older than two years.
+
+`courts.json`: `cases` with at least one ruling (`rulings` as [day since `first`, `for` / `against` / `partly` the government, kind]).
+`rulings.json`: edited by hand, not generated. Who won the decisions on appeal and in the Supreme Court, as "case date". `courts.py` leaves out appeals that are not in it, so read the new ones when updating.
+
+`court-quotes.json`: edited by hand, not generated. What he said about rulings: `id`, `side` (about a win or a loss), `label` (quote), `about`.
+
+`topics.json`: edited by hand, not generated. Topics in the weekly chart: `label`, `kind` (colour), `terms` (words or phrases in `words.json`; a post counts once).
+
+`news.json`: per topic, `around` (coverage on the days in the outer `around` relative to his posts, 1 = average of those days, over `days` days with posts), and `posts` and `news` (percent of coverage, null if GDELT has no data) for each of `weeks`, all in UTC days. Topics with fewer than 10 such days are dropped. GDELT often answers 429; `news.py` keeps what it has, so run it again.
+
+`claims.json`: edited by hand, not generated. His posts about a price: `id`, `price`, `figure` (the price he names), `label` (quote written in the chart).
+
+`replies.json`: edited by hand, not generated. Posts named in the chart of replies per like, which starts at 20 per 100: `id`, `label`. Earlier ones get their name first when space is short.
 
 URL parameter: `terms` (comma-separated, up to 4).

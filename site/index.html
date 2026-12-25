@@ -11,7 +11,7 @@
   <main>
     <header>
       <h1>Frequency Analysis of Trump’s Truth Social Posts</h1>
-      <p id="intro" class="sub">Words, timing and length of his posts in his <strong>second presidency</strong>.</p>
+      <p id="intro" class="sub">Words, timing and reactions to his posts in his <strong>second presidency</strong>.</p>
     </header>
     <p id="error" role="alert" hidden></p>
 
@@ -47,11 +47,6 @@
             <div id="ranking" class="ranking"></div>
             <p id="no-match" class="sub" hidden></p>
           </article>
-          <article class="card months-card">
-            <h3 id="by-month"><a href="#by-month">Words that stand out each month</a></h3>
-            <p class="sub">Words in an unusually large share of that month’s posts. Click one to add it.</p>
-            <dl id="months" class="months"></dl>
-          </article>
           <article id="examples-card" class="card examples-card">
             <h3 id="examples-title"></h3>
             <div id="examples"></div>
@@ -73,10 +68,24 @@
       </div>
     </section>
 
+    <section id="topics-section" aria-labelledby="by-month">
+      <h2 id="by-month"><a href="#by-month">What he was posting about, week by week</a></h2>
+      <p class="sub">Each bar is a week, and its height the number of posts that mention the topic, on one scale for all. <span class="key box"><i style="background: var(--abroad)"></i>Abroad</span> <span class="key box"><i style="background: var(--partly)"></i>Economy</span> <span class="key box"><i style="background: var(--never)"></i>Opponents</span> <span class="key box"><i style="background: var(--us)"></i>Elections</span> <span class="key box"><i style="background: var(--ink-2)"></i>At home</span></p>
+      <div id="topics-chart" class="plot"></div>
+      <p class="sub">Topics picked by hand, found by their words, so one post can count for several. Scattered mentions are left out: only runs of at least 7 posts, with 4 in one week, are drawn.</p>
+    </section>
+
     <section id="approval-section" aria-labelledby="approval">
       <h2 id="approval"><a href="#approval">His approval rating, and what he says about it</a></h2>
       <p class="sub">Gray dots are polls, and the line is their average over 14 days, with each pollster counted once. <span class="key"><i style="background: var(--accent)"></i>Red dots</span> are his posts that praise his ratings: at the figure he names, or on the line if he names none. <span id="ratings-count"></span></p>
       <div id="polls" class="chart polls"></div>
+    </section>
+
+    <section id="prices-section" aria-labelledby="prices">
+      <h2 id="prices"><a href="#prices">Prices, and what he says about them</a></h2>
+      <p class="sub"><span class="key"><i style="background: var(--accent)"></i>Red dots</span> are his posts about a price: at the figure he names, with a line to the actual one, or on the line if he names none. Each price has its own scale, from its lowest to its highest.</p>
+      <div id="prices-chart" class="plot"></div>
+      <p class="sub">Picked by hand from his posts. Gasoline and eggs are monthly US averages, mortgage rates weekly, oil and the Dow daily.</p>
     </section>
 
     <section id="threats-section" aria-labelledby="tariffs">
@@ -92,11 +101,45 @@
       <p class="sub">Judged from the orders and news reports. Rates agreed in trade deals are left out.</p>
     </section>
 
+    <section id="market-section" aria-labelledby="market">
+      <h2 id="market"><a href="#market">Do his posts move the market?</a></h2>
+      <p class="sub">Each small line is the price around one post, from three hours before to six hours after, in order of date. It turns <span class="after-key">red</span> at the hour of the post. The ten largest moves are labeled.</p>
+      <h3 class="first-chart">Tariff posts and the S&amp;P 500</h3>
+      <p id="market-tariffs-count" class="sub"></p>
+      <div id="market-tariffs" class="plot"></div>
+      <h3>Iran posts and the oil price</h3>
+      <p id="market-iran-count" class="sub"></p>
+      <div id="market-iran" class="plot"></div>
+      <p class="sub">Hourly prices of S&amp;P 500 and Brent futures. All lines in a chart share one scale. A move after a post need not be caused by it.</p>
+    </section>
+
+    <section id="courts-section" aria-labelledby="courts">
+      <h2 id="courts"><a href="#courts">What the courts decided, and what he says about it</a></h2>
+      <p class="sub">Each block is one ruling in a lawsuit against his administration, by week. Up: <span class="key box"><i style="background: var(--came)"></i>it won, <span id="rulings-for"></span> times</span> Down: <span class="key box"><i style="background: var(--never)"></i>it lost, <span id="rulings-against"></span> times</span> <span class="key box"><i style="background: var(--ink)"></i>Supreme Court</span> The quotes are his, about a win above and about a loss below.</p>
+      <div id="court-rulings" class="plot"></div>
+      <p class="sub">Rulings from <a href="https://www.justsecurity.org/107087/tracker-litigation-legal-challenges-trump-administration/">Just Security’s litigation tracker</a>, as of <span id="courts-updated"></span>. <span id="rulings-partly"></span> that went partly each way are left out. Many are temporary, and one lawsuit can have several. Who won was worked out from the tracker’s summaries, so a few mistakes remain.</p>
+    </section>
+
+    <section id="news-section" aria-labelledby="news">
+      <h2 id="news"><a href="#news">Does he follow the news, or does the news follow him?</a></h2>
+      <p class="sub">On the left, how much US news covers a topic from a week before he posts about it to a week after, averaged over all the days he did. It turns <span class="after-key">red</span> the day he posts. The gray line is the average of those 15 days. <span id="news-count"></span></p>
+      <p class="sub">On the right, week by week: <span class="key"><i style="background: var(--accent)"></i>his posts, up</span> <span class="key"><i style="background: var(--selected)"></i>US news coverage, down</span> each scaled to its own peak, on a square-root scale. Gray weeks have no news data.</p>
+      <div id="news-rows" class="news-rows"></div>
+      <p class="sub">Coverage is the share of US online news that mentions the topic, from <a href="https://www.gdeltproject.org/">GDELT</a>. Both may react to the same event, and days are too coarse to tell who was first within one.</p>
+    </section>
+
     <section id="lookup-section" aria-labelledby="lookup">
       <h2 id="lookup"><a href="#lookup">Do people look up what he posts about?</a></h2>
       <p class="sub">Week by week, from the topics where the two move together most to those where they don’t. Each side is scaled to its own peak, on a square-root scale. The number is their rank correlation: 1 is in step, 0 is unrelated.</p>
       <p class="sub"><span class="key"><i style="background: var(--accent)"></i>his posts, up</span> <span class="key"><i style="background: var(--selected)"></i>views of the Wikipedia article, down</span></p>
       <div id="looked-up" class="looked-up"></div>
+    </section>
+
+    <section aria-labelledby="replies">
+      <h2 id="replies"><a href="#replies">What gets people replying</a></h2>
+      <p class="sub">Each dot is a post. The higher it is, the more replies it got for each like: often a sign of an argument, though questions and polls get many too. <span id="replies-sub"></span></p>
+      <p id="replies-legend" class="sub legend"></p>
+      <div id="replies-chart" class="dots replies"></div>
     </section>
 
     <section id="people-section" aria-labelledby="friends">
@@ -107,12 +150,11 @@
       <p class="sub">The tone was judged by reading each post. Endorsement posts are left out, so there is less praise than he gave.</p>
     </section>
 
-    <section id="golf-section" aria-labelledby="golf">
-      <h2 id="golf"><a href="#golf">What he posts from the golf club</a></h2>
-      <p class="sub"><span class="key"><i style="background: var(--came)"></i>Green bars</span> run from his arrival at one of his golf clubs to his departure, Washington time. <span class="key"><i style="background: var(--accent)"></i>Red dots</span> are what he posted in between. <span id="golf-count"></span></p>
-      <div id="golf-posts" class="chart golf"></div>
-      <p class="sub">On September 12, 2026, hours before he arrived at his golf resort in Ireland, he wrote: <a href="https://truthsocial.com/@realDonaldTrump/117257273512193853" target="_blank" rel="noopener">“Too bad I have very little time to play!!!”</a></p>
-      <p class="sub">Visits without both times, overnight stays and trips abroad are left out. The schedule doesn’t say when he was playing, and staff may have posted for him.</p>
+    <section id="schedule-section" aria-labelledby="schedule">
+      <h2 id="schedule"><a href="#schedule">His busiest days</a></h2>
+      <p class="sub">Each <span class="key"><i style="background: var(--accent)"></i>dot</span> is a post, at the time he posted it. The bar under the dots shows where he was; it is empty where the schedule doesn’t say. He posts most while traveling: <span id="rate-travel"></span> posts per 10 hours between 6 am and midnight, against <span id="rate-house"></span> at the White House and <span id="rate-abroad"></span> abroad.</p>
+      <div id="busy-days" class="plot"></div>
+      <p class="sub">Washington time, also when he was abroad. From his public schedule and the press pool’s reports. Staff may have posted for him.</p>
     </section>
 
     <section aria-labelledby="hours">
@@ -125,22 +167,9 @@
       </div>
     </section>
 
-    <section aria-labelledby="likes">
-      <h2 id="likes"><a href="#likes">Length and likes</a></h2>
-      <p class="sub">Each dot is a post: further right is longer, higher up has more likes. <span id="reaction-sub"></span></p>
-      <p id="reaction-legend" class="sub legend"></p>
-      <div id="reaction" class="dots reaction"></div>
-    </section>
-
-    <section id="caps-section" aria-labelledby="caps">
-      <h2 id="caps"><a href="#caps">Words he puts in ALL CAPS</a></h2>
-      <p class="sub">How often he wrote each word in capitals, by month: the ten most frequent, and ten picked by hand. Acronyms, filler words and “MAKE AMERICA GREAT AGAIN” are left out. The gray bars are totals.</p>
-      <div id="shouted" class="chart shouted"></div>
-    </section>
-
     <section class="card about" aria-label="Data source">
       <p class="sub">Data: <a href="https://ix.cnn.io/data/truth-social/truth_archive.json">CNN’s Truth Social archive</a>, orders from the <a href="https://www.federalregister.gov/presidential-documents">Federal Register</a>, which publishes them days after signing,
-      polls from <a href="https://votehub.com/polls/">VoteHub</a>, golf club visits from <a href="https://rollcall.com/factbase/trump/calendar/">Factba.se / Roll Call</a>, page views from <a href="https://pageviews.wmcloud.org/">Wikimedia</a>. <span id="updated"></span></p>
+      polls from <a href="https://votehub.com/polls/">VoteHub</a>, his schedule from <a href="https://rollcall.com/factbase/trump/calendar/">Factba.se / Roll Call</a>, page views from <a href="https://pageviews.wmcloud.org/">Wikimedia</a>, prices from the <a href="https://www.bls.gov/">BLS</a>, <a href="https://www.freddiemac.com/pmms">Freddie Mac</a> and <a href="https://finance.yahoo.com/">Yahoo Finance</a>, court cases from <a href="https://www.justsecurity.org/107087/tracker-litigation-legal-challenges-trump-administration/">Just Security</a>, news coverage from <a href="https://www.gdeltproject.org/">GDELT</a>. <span id="updated"></span></p>
       <details>
         <summary>How the posts were filtered</summary>
         <table><tbody id="steps"></tbody></table>

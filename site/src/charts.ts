@@ -134,13 +134,13 @@ export function lines(id: string, labels: string[], series: Series[], tip: (inde
 interface HeatTips { cell: (x: number, y: number) => Tip; column: (x: number) => Tip; row: (y: number) => Tip }
 
 /** Heatmap with the column totals above it and the row totals to its right. */
-export function heatmap(id: string, xs: string[], ys: string[], grid: number[][], tips: HeatTips, { left = 40, unit = "posts", most }: { left?: number; unit?: string; most?: number } = {}) {
+export function heatmap(id: string, xs: string[], ys: string[], grid: number[][], tips: HeatTips) {
   const cells = grid.flatMap((row, y) => row.map((v, x) => [x, y, v]));
-  const max = most ?? Math.max(...cells.map((c) => c[2]));
+  const max = Math.max(...cells.map((c) => c[2]));
   const byColumn = xs.map((_, x) => grid.reduce((n, row) => n + row[x], 0));
   const byRow = grid.map((row) => row.reduce((n, v) => n + v, 0));
   const narrow = el(id).clientWidth < 700;
-  const right = narrow ? 76 : 150, top = 76, bottom = 68;
+  const left = 40, right = narrow ? 76 : 150, top = 76, bottom = 68;
   draw(id, (t) => {
     const total = (values: number[], position: string, show: boolean, tip: (i: number) => Tip) => ({
       type: "bar", data: values, barCategoryGap: "20%", itemStyle: { color: t.axis }, emphasis: { itemStyle: { color: t.ink2 } },
@@ -162,7 +162,7 @@ export function heatmap(id: string, xs: string[], ys: string[], grid: number[][]
       ],
       visualMap: {
         min: 0, max, seriesIndex: 0, orient: "horizontal", left: 0, bottom: 0, itemWidth: 12, itemHeight: 140,
-        text: [`${fmt(max)}${most ? " or more" : ""} ${unit}`, "0"], textStyle: { color: t.ink2, fontSize: 12 }, inRange: { color: t.heat },
+        text: [`${fmt(max)} posts`, "0"], textStyle: { color: t.ink2, fontSize: 12 }, inRange: { color: t.heat },
       },
       series: [
         { type: "heatmap", data: cells, itemStyle: { borderColor: t.page, borderWidth: 1 }, emphasis: { itemStyle: { borderColor: t.ink } } },
@@ -277,34 +277,6 @@ export function pollChart(id: string, polls: Poll[], average: [day: string, appr
             value: [c.day, c.figure ?? real(c)], url: c.url, symbolSize: c.figure ? 10 : 7,
             label: { show: Boolean(c.figure), position: "top", color: t.series[0], fontWeight: 600, fontSize: 12, formatter: `${c.figure}%` },
           })) },
-      ],
-    };
-  }));
-}
-
-/** Visits to the golf club as bars from arrival to departure, with his posts from there. Quotes go above (`row` > 0) and below. */
-export function golfChart(id: string, visits: [day: string, from: number, to: number][], posts: (Mark & { hour: number })[], first: string, last: string) {
-  const [open, close] = [8, 19.2];
-  const y = (m: Mark) => (m.row! > 0 ? open - 0.2 - 0.95 * m.row! : close + 0.2 - 0.95 * m.row!);
-  const hour = (h: number) => (h === 12 ? "12 pm" : h < 12 ? `${h} am` : `${h - 12} pm`);
-  openPost(draw(id, (t) => {
-    const narrow = el(id).clientWidth < 700;
-    const quoted = fewer(id, posts.filter((p) => p.label).sort((a, b) => a.day.localeCompare(b.day)));
-    return {
-      useUTC: true,
-      grid: { left: 44, right: 12, top: 4, bottom: 24 },
-      tooltip: { ...tooltip(t, () => []), enterable: touch, extraCssText: TIP_STYLE },
-      xAxis: { ...timeAxis(t, first, last, narrow), position: "bottom", axisLine: { onZero: false, lineStyle: { color: t.axis } } },
-      yAxis: { type: "value", inverse: true, min: open - 3.4, max: close + 2.6, show: false },
-      series: [
-        { type: "line", data: [], silent: true, markLine: { silent: true, symbol: "none", animation: false, label: { show: false }, data: [
-          ...[9, 12, 15, 18].map((h) => ({ yAxis: h, lineStyle: { type: "solid", width: 1, color: t.grid }, label: { show: true, position: "start", color: t.ink2, fontSize: 12, formatter: hour(h) } })),
-          ...visits.map(([d, from, to]) => [{ coord: [d, from], lineStyle: { type: "solid", width: narrow ? 1.5 : 3, color: t.series[2], opacity: 0.5 } }, { coord: [d, to] }]),
-          ...quoted.map((p) => [{ coord: [p.day, p.hour], lineStyle: { type: "solid", width: 1, color: t.series[0], opacity: 0.55 } }, { coord: [p.day, y(p)] }]),
-        ] } },
-        quoteLabels(t, quoted, y, first, last, narrow),
-        { type: "scatter", z: 5, symbolSize: narrow ? 5 : 7, tooltip: postTip(posts), itemStyle: { color: t.series[0], opacity: 1, borderColor: t.page, borderWidth: 1 },
-          data: posts.map((p) => ({ value: [p.day, p.hour], url: p.url })) },
       ],
     };
   }));

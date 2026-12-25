@@ -1,7 +1,13 @@
 import { el, excerpt, fmt, heatmap, lines, make, sparkline } from "./charts";
-import { showApproval, showContext, showGolf, type Context, type GolfQuote, type Rating } from "./context";
-import { hasText, load, loadPosts, loadText, type Insights, type Orders, type Person, type Post, type Stats, type Term, type Threat, type Words } from "./data";
+import { showApproval, showLookedUp, type Context, type Rating } from "./context";
+import { hasText, load, loadPosts, loadText, type Insights, type Orders, type Person, type Post, type ReplyLabel, type Stats, type Term, type Threat, type Words } from "./data";
+import { showCourts, type CourtQuote, type Courts } from "./courts";
 import { DAY, dotPlot, monthTicks } from "./dots";
+import { showMarket, type Market } from "./market";
+import { showNews, type News } from "./news";
+import { showTopics, type Topic } from "./topics";
+import { showPrices, type PriceClaim, type Prices } from "./prices";
+import { showSchedule, type Day, type Schedule } from "./schedule";
 import { threatPlot } from "./threats";
 
 const TOP: Record<string, number> = { words: 40, phrases: 20 };
@@ -41,7 +47,7 @@ function showSource({ source }: Insights) {
   el("cuts").textContent = `${fmt(source.signatures_cut)} signatures and ${source.headlines_cut} headlines were cut from posts that were kept.`;
 }
 
-function showWords(data: Words, insights: Insights, posts: Promise<Post[]>, orders: Promise<Orders>) {
+function showWords(data: Words, posts: Promise<Post[]>, orders: Promise<Orders>) {
   const terms: Record<string, Term[]> = {
     words: data.words.map((w) => ({ ...w, label: w.display })),
     phrases: data.phrases.map((p) => ({ ...p, label: p.display, stop: false })),
@@ -121,7 +127,7 @@ function showWords(data: Words, insights: Insights, posts: Promise<Post[]>, orde
 
   let light: (() => void) | undefined;
 
-  function showDots(all: Post[]) {
+  function showDots(all: Post[], replyLabels: ReplyLabel[]) {
     const start = Date.parse(`${data.months[0]}-01T00:00:00Z`);
     const when = new Intl.DateTimeFormat("en-US", { timeZone: "America/New_York", dateStyle: "full", timeStyle: "short" });
     const indexes = (t: Term) => {
@@ -154,32 +160,35 @@ function showWords(data: Words, insights: Insights, posts: Promise<Post[]>, orde
       tip, open,
     })];
 
-    const shown = all.filter((p) => p.length && p.likes);
-    const scale = (low: number, high: number) => (v: number) => Math.max(0, Math.log(v / low) / Math.log(high / low));
-    const x = scale(Math.min(...shown.map((p) => p.length)) / 1.1, Math.max(...shown.map((p) => p.length)) * 1.1);
-    // Lower ones are mostly posts archived before the likes came in. They would take up more than half of the chart.
-    const FLOOR = 1000;
-    const y = scale(FLOOR, Math.max(...shown.map((p) => p.likes!)) * 1.1);
-    plots.push(dotPlot("reaction", {
-      points: all.map((p) => (p.length && p.likes ? { x: x(p.length), y: 1 - y(p.likes) } : null)),
-      xTicks: (narrow) => (narrow ? [10, 100, 1000] : [10, 30, 100, 300, 1000, 3000]).map((n) => ({ at: x(n), label: fmt(n) })),
-      yTicks: [FLOOR, 3000, 10_000, 30_000, 100_000].map((n) => ({ at: 1 - y(n), label: fmt(n) })),
-      xTitle: "Length of the post, in characters",
-      yTitle: "Likes",
-      left: 72,
-      tip, open,
+    // Below this many likes the ratio is mostly noise.
+    const FLOOR = 1000, SHOWN = 20;
+    const per100 = (p: Post) => (p.replies && p.likes && p.likes >= FLOOR ? (100 * p.replies) / p.likes : null);
+    const known = all.map(per100).filter((n) => n !== null).sort((a, b) => a - b);
+    const shown = (p: Post) => (per100(p) ?? 0) >= SHOWN;
+    const [low, high] = [SHOWN / 1.03, known[known.length - 1] * 1.1];
+    const y = (v: number) => 1 - Math.log(v / low) / Math.log(high / low);
+    const byId = new Map(all.map((p, i) => [p.id, i]));
+    plots.push(dotPlot("replies-chart", {
+      points: all.map((p) => (shown(p) ? { x: ((p.date - start) / DAY + 0.5) / days, y: y(per100(p)!) } : null)),
+      xTicks: (narrow) => monthTicks(start, days, narrow ? 6 : 3),
+      yTicks: [20, 30, 50, 100].map((n) => ({ at: y(n), label: fmt(n) })),
+      yTitle: "Replies per 100 likes",
+      large: true,
+      left: 56,
+      labels: replyLabels.map(({ id, label }) => ({ dot: byId.get(id)!, text: label })),
+      tip: (i) => { const [head, ...rest] = tip(i); return [head, make("div", {}, `${fmt(per100(all[i])!, 1)} replies per 100 likes`), ...rest]; },
+      open,
     }));
-    const lengths = all.map((p) => p.length).filter((n) => n).sort((a, b) => a - b);
-    el("reaction-sub").textContent = `Half of his posts are under ${fmt(lengths[Math.floor(lengths.length / 2)])} characters; the longest has ${fmt(lengths[lengths.length - 1])}. Both scales are logarithmic; the ${shown.filter((p) => p.likes! < FLOOR).length} posts with under ${fmt(FLOOR)} likes are on the bottom line.`;
+    el("replies-sub").textContent = `Only the ${fmt(all.filter(shown).length)} posts with at least ${SHOWN} replies per 100 likes are shown; half of all his posts get fewer than ${fmt(known[Math.floor(known.length / 2)], 1)}. Posts with under ${fmt(FLOOR)} likes are left out. The scale is logarithmic.`;
 
     el("dots-hint").textContent = matchMedia("(hover: hover)").matches ? "Point at a dot to read the post, click to open it." : "Tap a dot to read the post.";
     light = () => {
       groups = compared.map((c) => ({ ...c, dots: indexes(c.term) }));
       for (const highlight of plots) highlight(groups);
-      for (const id of ["dots-legend", "reaction-legend"]) el(id).replaceChildren(...compared.flatMap(({ term, color }) => {
+      for (const id of ["dots-legend", "replies-legend"]) el(id).replaceChildren(...groups.flatMap(({ term, color, dots }) => {
         const dot = make("i");
         dot.style.background = seriesColor(color);
-        return [make("span", { className: "key" }, dot, `“${term.label}” in ${fmt(term.truths)}`), " "];
+        return [make("span", { className: "key" }, dot, `“${term.label}” in ${id === "dots-legend" ? fmt(term.truths) : `${fmt(dots.filter((i) => shown(all[i])).length)} of these`}`), " "];
       }));
     };
     light();
@@ -282,21 +291,7 @@ function showWords(data: Words, insights: Insights, posts: Promise<Post[]>, orde
     detail();
     ranking();
     sparks();
-    for (const { term, button } of monthButtons) markCompared(button, term);
     setParam("terms", atStart() || !compared.length ? null : compared.map((c) => key(c.term)).join(","));
-  }
-
-  const monthButtons: { term: Term; button: HTMLButtonElement }[] = [];
-
-  function showMonths() {
-    el("months").replaceChildren(...insights.months.map((m) => make("div", {}, make("dt", {}, monthName(m.month)),
-      make("dd", {}, ...m.words.flatMap((w) => {
-        const term = byKey.get(w);
-        if (!term) return [];
-        const button = make("button", { type: "button", onclick: () => toggle(term) }, term.label);
-        monthButtons.push({ term, button });
-        return [button];
-      })))));
   }
 
   (new URLSearchParams(location.search).get("terms") ?? "").split(",").map(lookup).forEach((t) => t && add(t));
@@ -307,10 +302,9 @@ function showWords(data: Words, insights: Insights, posts: Promise<Post[]>, orde
   search.addEventListener("input", ranking);
   filler.addEventListener("change", ranking);
   onChange("kind", () => { search.value = ""; ranking(); });
-  showMonths();
   update();
   Promise.all([orders, posts]).then(([o, all]) => showOrders(o, all), () => {});
-  posts.then(showDots, () => { el("dots").textContent = "The posts could not be loaded."; });
+  Promise.all([posts, load<ReplyLabel[]>("replies").catch(() => [])]).then(([all, labels]) => showDots(all, labels), () => { el("dots").textContent = "The posts could not be loaded."; });
 }
 
 function showThreats(threats: Threat[], all: Post[], { orders }: Orders, firstMonth: string) {
@@ -404,14 +398,20 @@ try {
   orders.catch(() => {});
   const [words, stats, insights] = await Promise.all([load<Words>("words"), load<Stats>("stats"), load<Insights>("insights")]);
   showSource(insights);
-  showWords(words, insights, posts, orders);
+  showWords(words, posts, orders);
   showTiming(stats);
   Promise.all([load<Person[]>("people"), posts]).then(([p, all]) => showPeople(p, all, words.months[0]), () => { el("people-section").hidden = true; });
   Promise.all([load<Threat[]>("threats"), posts, orders]).then(([t, all, o]) => showThreats(t, all, o, words.months[0]), () => { el("threats-section").hidden = true; });
   const context = load<Context>("context");
-  context.then(showContext).catch(() => { for (const id of ["lookup", "caps"]) el(`${id}-section`).hidden = true; });
+  context.then(showLookedUp).catch(() => { el("lookup-section").hidden = true; });
   Promise.all([context, load<Rating[]>("ratings"), posts]).then(([c, r, all]) => showApproval(c, r, all)).catch(() => { el("approval-section").hidden = true; });
-  Promise.all([context, load<GolfQuote[]>("golf"), posts]).then(([c, q, all]) => showGolf(c, q, all)).catch(() => { el("golf-section").hidden = true; });
+  const hide = (id: string) => (e: unknown) => { console.error(e); el(`${id}-section`).hidden = true; };
+  Promise.all([load<Schedule>("schedule"), load<Day[]>("days"), posts]).then(([s, d, all]) => showSchedule(s, d, all)).catch(hide("schedule"));
+  Promise.all([load<Market>("market"), posts]).then(([m, all]) => showMarket(m, all)).catch(hide("market"));
+  Promise.all([load<Prices>("prices"), load<PriceClaim[]>("claims"), posts]).then(([p, c, all]) => showPrices(p, c, all)).catch(hide("prices"));
+  Promise.all([load<Courts>("courts"), load<CourtQuote[]>("court-quotes"), posts]).then(([c, q, all]) => showCourts(c, q, all)).catch(hide("courts"));
+  Promise.all([load<Topic[]>("topics"), posts]).then(([t, all]) => showTopics(t, words, all)).catch(hide("topics"));
+  load<News>("news").then(showNews).catch(hide("news"));
 } catch (e) {
   console.error(e);
   el("error").textContent = "The data could not be loaded. The site has to be opened through a web server, not as a local file.";
