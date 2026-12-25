@@ -4,7 +4,8 @@ import { dotPlot } from "./dots";
 import { threatPlot } from "./threats";
 
 const TOP: Record<string, number> = { words: 40, phrases: 20 };
-const INTERESTING = ["iran", "biden", "tariffs", "russia", "china", "crime", "dumocrats", "ukraine", "israel", "obama", "venezuela", "putin", "epstein", "elon", "zelenskyy"];
+const INTERESTING = ["iran", "biden", "tariffs", "russia", "china", "crime", "dumocrats", "ukraine", "israel", "obama", "venezuela", "putin", "epstein", "elon", "zelenskyy",
+  "canada", "oil", "nuclear", "border", "maga", "hoax", "inflation", "ballroom", "nato", "golf", "harvard", "ai", "powell", "hamas", "greenland"];
 const DAY = 86_400_000;
 const MAX_COMPARED = 4;
 const START = ["iran", "tariffs"];
@@ -280,15 +281,13 @@ function showWords(data: Words, insights: Insights, posts: Promise<Post[]>, orde
   function sparks() {
     const focused = [...el("interesting").children].indexOf(document.activeElement!);
     el("interesting").replaceChildren(
-      make("div", { className: "spark-row sub" }, make("span", {}, "Word"), make("span", {}, "Uses"),
-        make("span", { className: "span" }, make("span", {}, months[0]), make("span", {}, months[months.length - 1])), make("span", {}, "Peak")),
       ...interesting.map((t) => {
         const rates = months.map((_, i) => rate(t, i));
         const peak = argMax(rates);
         return markCompared(make("button", { type: "button", className: "spark-row", ariaPressed: String(isOn(t)),
-          title: `${months[peak]}: used ${fmt(t.monthly[peak])} times`, onclick: () => toggle(t) },
+          title: `Peak in ${months[peak]}: used ${fmt(t.monthly[peak])} times`, onclick: () => toggle(t) },
           make("span", {}, t.label), make("span", {}, fmt(t.count)), trendLine(t),
-          make("span", {}, fmt(rates[peak], 1), make("small", {}, ` ${months[peak]}`))), t);
+          make("span", {}, fmt(rates[peak], 1))), t);
       }));
     if (focused >= 0) (el("interesting").children[focused] as HTMLElement | undefined)?.focus({ preventScroll: true });
   }
