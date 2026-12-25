@@ -20,19 +20,23 @@ function grid(id: string, topic: Topic, { before, after }: Market, percent: numb
   });
   onWidth(id, (width) => {
     const columns = Math.floor(width / CELL), cell = width / columns;
-    const middle = (i: number) => Math.floor(i / columns) * ROW + 24;
-    const above = Math.max(0, ...topic.moves.map((m, i) => Math.max(...m.path) * percent - middle(i) + 4));
-    const below = Math.max(...topic.moves.map((m, i) => middle(i) - Math.min(...m.path) * percent + 6));
-    const height = Math.max(below, middle(topic.moves.length - 1) + 20);
-    const chart = svg("svg", { width, height: height + above, viewBox: `0 ${-above} ${width} ${height + above}` });
+    const rows: { top: number; up: number; height: number }[] = [];
+    let height = 0;
+    for (let i = 0; i < topic.moves.length; i += columns) {
+      const values = topic.moves.slice(i, i + columns).flatMap((m) => m.path);
+      const up = Math.max(ROW / 2, Math.max(...values) * percent + 4), down = Math.max(ROW / 2, 4 - Math.min(...values) * percent);
+      rows.push({ top: height, up, height: up + down });
+      height += up + down;
+    }
+    const chart = svg("svg", { width, height });
     let month = "";
     topic.moves.forEach((m, i) => {
-      const left = (i % columns) * cell + 3, mid = middle(i);
+      const row = rows[Math.floor(i / columns)], left = (i % columns) * cell + 3, mid = row.top + row.up;
       const x = (n: number) => left + (n / (before + after)) * (cell - 8);
       const path = (from: number, to: number) => `M${m.path.slice(from, to + 1).map((v, n) => `${x(from + n).toFixed(1)} ${(mid - v * percent).toFixed(1)}`).join("L")}`;
       const post = byId.get(m.posts[0])!;
       const g = svg("g", { class: "move", "data-tip": i });
-      g.append(svg("rect", { x: left - 3, y: mid - ROW / 2, width: cell, height: ROW }), svg("line", { class: "rule", x1: left, x2: x(before + after), y1: mid, y2: mid }),
+      g.append(svg("rect", { x: left - 3, y: row.top, width: cell, height: row.height }), svg("line", { class: "rule", x1: left, x2: x(before + after), y1: mid, y2: mid }),
         svg("path", { class: "before", d: path(0, before) }), svg("path", { class: "after", d: path(before, before + after) }),
         svg("circle", { cx: x(before), cy: mid, r: 1.8 }));
       if (named.has(m)) g.append(svg("text", { class: "value", x: x(before + after), y: mid + (end(m) > 0 ? 13 : -6), "text-anchor": "end" }, signed(end(m))));

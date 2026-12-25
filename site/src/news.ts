@@ -57,4 +57,9 @@ export function showNews({ weeks, around, topics }: News) {
     return make("div", { className: "news-row" }, make("span", {}, t.name), line(t),
       make("span", { className: "sub" }, ...(top(t) < HARDLY ? ["hardly changes"] : [make("strong", {}, times(top(t))), ` ${short(around[peak(t)])}`])), chart);
   }), make("div", { className: "news-row" }, make("span"), make("span"), make("span"), weekAxis(weeks)), tip);
+  const gap = topics[0].news.flatMap((n, i) => (n === null ? [i] : []));
+  if (!gap.length) return;
+  const label = make("span", { className: "no-data" }, "no data");
+  label.style.left = `${(50 * (gap[0] + gap[gap.length - 1] + 1)) / weeks.length}%`;
+  box.querySelector(".mirror")!.append(label);
 }
