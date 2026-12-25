@@ -365,7 +365,8 @@ function showPeople(people: Person[], all: Post[], firstMonth: string) {
     xTicks: (narrow) => monthTicks(start, days, narrow ? 6 : 3),
     yTicks: people.map((p, i) => ({ at: row(i), label: p.label })),
     asides: people.map((p) => `“${p.quote}”`),
-    left: 78,
+    left: 88,
+    names: true,
     large: true,
     tip: (i) => {
       const text = make("p", {}, "Loading…");

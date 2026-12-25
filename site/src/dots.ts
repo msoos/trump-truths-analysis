@@ -20,6 +20,8 @@ interface Plot {
   yTitle?: string;
   /** Room for yTitle and the labels of yTicks */
   left?: number;
+  /** yTicks are names: larger, and lined up on the left */
+  names?: boolean;
   /** Written to the right of each of yTicks, if there is room */
   asides?: string[];
   tip: (index: number) => Node[];
@@ -42,7 +44,7 @@ export function monthTicks(start: number, days: number, step: number) {
 const FONT = "system-ui, -apple-system, 'Segoe UI', sans-serif";
 const REACH = 14;
 
-export function dotPlot(id: string, { points, xTicks, yTicks, strip, large, note, xTitle, yTitle, left = 44, asides, tip, open }: Plot) {
+export function dotPlot(id: string, { points, xTicks, yTicks, strip, large, note, xTitle, yTitle, left = 44, names, asides, tip, open }: Plot) {
   const top = strip ? 3 : 8, bottom = strip ? 19 : xTitle ? 44 : 24;
   const box = el(id);
   const canvas = document.createElement("canvas");
@@ -70,7 +72,8 @@ export function dotPlot(id: string, { points, xTicks, yTicks, strip, large, note
     c.font = `12px ${FONT}`;
     c.lineWidth = 1;
 
-    c.textAlign = "right";
+    c.textAlign = names ? "left" : "right";
+    if (names) c.font = `14px ${FONT}`;
     c.textBaseline = "middle";
     for (const { at: position, label } of yTicks) {
       const at = Math.round(y(position)) + 0.5;
@@ -79,9 +82,11 @@ export function dotPlot(id: string, { points, xTicks, yTicks, strip, large, note
       c.moveTo(left, at);
       c.lineTo(width - right(), at);
       c.stroke();
-      c.fillStyle = t.ink2;
-      c.fillText(label, left - 6, at);
+      c.fillStyle = names ? t.ink : t.ink2;
+      c.fillText(label, names ? 0 : left - 6, at);
     }
+    c.font = `12px ${FONT}`;
+    c.fillStyle = t.ink2;
     c.textAlign = "left";
     if (right() > 8) asides!.forEach((text, i) => c.fillText(text, width - right() + 14, y(yTicks[i].at)));
     c.textBaseline = "alphabetic";
