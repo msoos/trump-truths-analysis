@@ -1,5 +1,5 @@
-import { el, fmt, heatmap, lines, make, sparkline } from "./charts";
-import { showApproval, showContext, type Context, type Rating } from "./context";
+import { el, excerpt, fmt, heatmap, lines, make, sparkline } from "./charts";
+import { showApproval, showContext, showGolf, type Context, type GolfQuote, type Rating } from "./context";
 import { hasText, load, loadPosts, loadText, type Insights, type Orders, type Person, type Post, type Stats, type Term, type Threat, type Words } from "./data";
 import { DAY, dotPlot, monthTicks } from "./dots";
 import { threatPlot } from "./threats";
@@ -313,18 +313,6 @@ function showWords(data: Words, insights: Insights, posts: Promise<Post[]>, orde
   posts.then(showDots, () => { el("dots").textContent = "The posts could not be loaded."; });
 }
 
-/** The part of a post around the term, with the term marked. */
-function excerpt(text: string, term: string): HTMLElement {
-  const pattern = term.replace(/[.*+?^${}()|[\]\\]/g, "\\$&").replaceAll("'", "['’]").replace(/\s+/g, "\\s+");
-  const m = new RegExp(`(?<![\\p{L}\\d])${pattern}(?![\\p{L}\\d])`, "iu").exec(text);
-  const at = m?.index ?? 0;
-  const end = at + (m?.[0].length ?? 0);
-  const from = at < 200 ? 0 : text.lastIndexOf(" ", at - 140) + 1;
-  const cut = text.indexOf(" ", Math.max(end, from + 340));
-  const to = cut < 0 ? text.length : cut;
-  return make("p", {}, from ? "… " : "", text.slice(from, at), m ? make("mark", {}, m[0]) : "", text.slice(end, to), to < text.length ? " …" : "");
-}
-
 function showThreats(threats: Threat[], all: Post[], { orders }: Orders, firstMonth: string) {
   const start = Date.parse(`${firstMonth}-01T00:00:00Z`);
   const days = Math.max(...all.map((p) => p.date - start)) / DAY + 1;
@@ -422,6 +410,7 @@ try {
   const context = load<Context>("context");
   context.then(showContext).catch(() => { for (const id of ["lookup", "caps"]) el(`${id}-section`).hidden = true; });
   Promise.all([context, load<Rating[]>("ratings"), posts]).then(([c, r, all]) => showApproval(c, r, all)).catch(() => { el("approval-section").hidden = true; });
+  Promise.all([context, load<GolfQuote[]>("golf"), posts]).then(([c, q, all]) => showGolf(c, q, all)).catch(() => { el("golf-section").hidden = true; });
 } catch (e) {
   console.error(e);
   el("error").textContent = "The data could not be loaded. The site has to be opened through a web server, not as a local file.";

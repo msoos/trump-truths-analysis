@@ -192,47 +192,120 @@ export function sparkline(values: number[], peak: number): SVGSVGElement {
 }
 
 export type Poll = [day: string, approve: number, disapprove: number, pollster: string];
-/** `figure` is the approval he names in the post, `label` is written below the polls, on line `row`. */
-export interface Claim { day: string; quote: string; figure?: number; label?: string; row?: number; url: string }
+
+/** A post in a chart. `label` is a quote from it to write next to the chart, on line `row`. */
+export interface Mark { day: string; url: string; head: string; quote?: string; label?: string; row?: number; text: () => Promise<string> }
+/** `figure` is the approval he names in the post. */
+export interface Claim extends Mark { figure?: number }
+
+/** The part of a post around the term, with the term marked. */
+export function excerpt(text: string, term: string): HTMLElement {
+  const pattern = term.replace(/[.*+?^${}()|[\]\\]/g, "\\$&").replace(/['’]/g, "['’]").replace(/["“”]/g, "[\"“”]").replace(/\s+/g, "\\s+");
+  const m = !term ? null : new RegExp(`(?<![\\p{L}\\d])${pattern}(?![\\p{L}\\d])`, "iu").exec(text);
+  const at = m?.index ?? 0;
+  const end = at + (m?.[0].length ?? 0);
+  const from = at < 200 ? 0 : text.lastIndexOf(" ", at - 140) + 1;
+  const cut = text.indexOf(" ", Math.max(end, from + 340));
+  const to = cut < 0 ? text.length : cut;
+  return make("p", {}, from ? "… " : "", text.slice(from, at), m ? make("mark", {}, m[0]) : "", text.slice(end, to), to < text.length ? " …" : "");
+}
+
+/** Without a mouse, a tap shows the post, which then has the link. */
+const touch = matchMedia("(hover: none)").matches;
+const postTip = (marks: Mark[]) => ({
+  formatter: (p: { dataIndex: number }) => {
+    const { head, quote, text, url } = marks[p.dataIndex];
+    const body = make("p", {}, "Loading…");
+    text().then((s) => body.replaceWith(excerpt(s, quote ?? "")), () => { body.textContent = "The post could not be loaded."; });
+    return make("div", { className: "post-tip" }, make("strong", {}, head), body, make("span", { className: "sub" }, touch ? make("a", { href: url, target: "_blank", rel: "noopener" }, "Open on Truth Social") : "Click to open on Truth Social"));
+  },
+});
+
+/** Quotes that end in the last part of the chart are written to the left of their day. */
+function quoteLabels(t: Theme, marks: Mark[], y: (m: Mark) => number, first: string, last: string, small: boolean, after: (m: Mark) => string = () => "") {
+  const late = (m: Mark) => (Date.parse(m.day) - Date.parse(first)) / (Date.parse(last) - Date.parse(first)) > 0.8;
+  return {
+    type: "scatter", symbolSize: 1, z: 6, itemStyle: { color: "transparent", opacity: 1 }, tooltip: postTip(marks),
+    data: marks.map((m) => ({
+      value: [m.day, y(m)], url: m.url,
+      label: { show: true, position: late(m) ? "left" : "right", distance: 4, color: t.series[0], fontSize: small ? 11 : 12,
+        formatter: `${m.label}{after|${after(m)}}`, rich: { after: { color: t.ink, fontSize: small ? 11 : 12 } } },
+    })),
+  };
+}
+
+const openPost = (chart: echarts.ECharts) => chart.on("click", (p) => {
+  const url = (p.data as { url?: string } | undefined)?.url;
+  if (url && !touch) window.open(url, "_blank", "noopener");
+});
+
+const TIP_STYLE = "max-width: 340px; white-space: normal; overflow-wrap: anywhere;";
+const timeAxis = (t: Theme, min: string, max: string, narrow: boolean) => ({
+  type: "time", min, max, splitNumber: narrow ? 3 : 8, axisLine: { lineStyle: { color: t.axis } }, axisTick: { show: false }, splitLine: { show: false },
+  axisLabel: { color: t.ink2, fontSize: 12, hideOverlap: true, formatter: { year: "{MMM} {yyyy}", month: "{MMM}" } },
+});
+const fewer = <T,>(id: string, marks: T[]) => (el(id).clientWidth < 1000 ? [marks[0], marks[marks.length - 1]] : marks);
 
 /** What he says about his ratings, on the scale of the polls. */
 export function pollChart(id: string, polls: Poll[], average: [day: string, approve: number, disapprove: number][], claims: Claim[]) {
   const date = (d: string) => new Date(d).toLocaleDateString("en-US", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
   const byDay = new Map(average.map((a) => [a[0], a[1]]));
-  const last = average[average.length - 1];
-  const real = (c: Claim) => byDay.get(c.day) ?? last[1];
-  const labeled = claims.filter((c) => c.label), named = claims.filter((c) => c.figure);
-  const chart = draw(id, (t) => {
+  const first = average[0], last = average[average.length - 1];
+  const real = (c: Mark) => byDay.get(c.day) ?? last[1];
+  const marks = claims.map((c) => ({ ...c, head: `${c.head}. The average poll said ${fmt(real(c))}%.` }));
+  const named = marks.filter((c) => c.figure);
+  openPost(draw(id, (t) => {
     const narrow = el(id).clientWidth < 700;
-    const quoted = el(id).clientWidth < 1000 ? [labeled[0], labeled[labeled.length - 1]] : labeled;
-    const depth = (c: Claim) => 27.5 - 3 * c.row!;
-    const line = (from: [string, number], to: [string, number]) => [{ coord: from }, { coord: to }];
+    const quoted = fewer(id, marks.filter((c) => c.label));
+    const depth = (c: Mark) => 27.5 - 3 * c.row!;
+    const line = (c: Mark, to: number) => [{ coord: [c.day, real(c)] }, { coord: [c.day, to] }];
     return {
       useUTC: true,
       grid: { left: 36, right: narrow ? 62 : 104, top: 12, bottom: 24 },
-      tooltip: { ...tooltip(t, (i) => [[`${fmt(polls[i][1])}% approve, ${fmt(polls[i][2])}% disapprove`, `${polls[i][3]}, ${date(polls[i][0])}`]]), extraCssText: "max-width: 320px; white-space: normal;" },
-      xAxis: { type: "time", min: average[0][0], max: last[0], splitNumber: narrow ? 3 : 8, axisLine: { lineStyle: { color: t.axis } }, axisTick: { show: false },
-        axisLabel: { color: t.ink2, fontSize: 12, hideOverlap: true, formatter: { year: "{MMM} {yyyy}", month: "{MMM}" } } },
+      tooltip: { ...tooltip(t, (i) => [[`${fmt(polls[i][1])}% approve, ${fmt(polls[i][2])}% disapprove`, `${polls[i][3]}, ${date(polls[i][0])}`]]), enterable: touch, extraCssText: TIP_STYLE },
+      xAxis: timeAxis(t, first[0], last[0], narrow),
       yAxis: { ...valueAxis(t), min: 20, max: 70, interval: 10, axisLabel: { color: t.ink2, fontSize: 12, formatter: "{value}%" } },
       series: [
-        { type: "scatter", data: polls.map((p) => [p[0], p[1]]), symbolSize: 4, itemStyle: { color: t.ink2, opacity: 0.25 } },
+        { type: "scatter", data: polls.map((p) => [p[0], p[1]]), symbolSize: 4, cursor: "default", itemStyle: { color: t.ink2, opacity: 0.25 } },
         { type: "line", data: average.map((a) => [a[0], a[1]]), showSymbol: false, silent: true, tooltip: { show: false }, color: t.ink, lineStyle: { width: 2 },
           endLabel: { show: true, color: t.ink, fontSize: 12, formatter: `${narrow ? "Polls" : "Average poll"} ${fmt(last[1])}%` },
-          markLine: { silent: true, symbol: "none", label: { show: false }, lineStyle: { type: "solid", width: 1, color: t.series[0], opacity: 0.55 }, data: [
-            ...named.map((c) => line([c.day, real(c)], [c.day, c.figure!])),
-            ...quoted.map((c) => line([c.day, real(c)], [c.day, depth(c)])),
-          ] } },
-        { type: "scatter", silent: true, tooltip: { show: false }, symbolSize: 0, itemStyle: { opacity: 1 }, data: quoted.map((c, i) => ({
-          value: [c.day, depth(c)],
-          label: { show: true, position: i === quoted.length - 1 ? "left" : "right", distance: 4, color: t.series[0], fontSize: narrow ? 11 : 12, formatter: `${c.label} {at|at ${fmt(real(c))}%}`, rich: { at: { color: t.ink, fontSize: narrow ? 11 : 12 } } },
-        })) },
-        { type: "scatter", name: "claims", z: 5, data: claims.map((c) => ({
-          value: [c.day, c.figure ?? real(c)], symbolSize: c.figure ? 10 : 7,
-          label: { show: Boolean(c.figure), position: "top", color: t.series[0], fontWeight: 600, fontSize: 12, formatter: `${c.figure}%` },
-        })), itemStyle: { color: t.series[0], opacity: 1, borderColor: t.page, borderWidth: 1 },
-          tooltip: { formatter: tooltip(t, (i) => [[`“${claims[i].quote}”`, `${date(claims[i].day)}. The average poll said ${fmt(real(claims[i]))}%. Click to read the post.`]]).formatter } },
+          markLine: { silent: true, symbol: "none", label: { show: false }, lineStyle: { type: "solid", width: 1, color: t.series[0], opacity: 0.55 },
+            data: [...named.map((c) => line(c, c.figure!)), ...quoted.map((c) => line(c, depth(c)))] } },
+        quoteLabels(t, quoted, depth, first[0], last[0], narrow, (c) => ` at ${fmt(real(c))}%`),
+        { type: "scatter", z: 5, tooltip: postTip(marks), itemStyle: { color: t.series[0], opacity: 1, borderColor: t.page, borderWidth: 1 },
+          data: marks.map((c) => ({
+            value: [c.day, c.figure ?? real(c)], url: c.url, symbolSize: c.figure ? 10 : 7,
+            label: { show: Boolean(c.figure), position: "top", color: t.series[0], fontWeight: 600, fontSize: 12, formatter: `${c.figure}%` },
+          })) },
       ],
     };
-  });
-  chart.on("click", { seriesName: "claims" }, (p) => { window.open(claims[p.dataIndex].url, "_blank", "noopener"); });
+  }));
+}
+
+/** Visits to the golf club as bars from arrival to departure, with his posts from there. Quotes go above (`row` > 0) and below. */
+export function golfChart(id: string, visits: [day: string, from: number, to: number][], posts: (Mark & { hour: number })[], first: string, last: string) {
+  const [open, close] = [8, 19.2];
+  const y = (m: Mark) => (m.row! > 0 ? open - 0.2 - 0.95 * m.row! : close + 0.2 - 0.95 * m.row!);
+  const hour = (h: number) => (h === 12 ? "12 pm" : h < 12 ? `${h} am` : `${h - 12} pm`);
+  openPost(draw(id, (t) => {
+    const narrow = el(id).clientWidth < 700;
+    const quoted = fewer(id, posts.filter((p) => p.label).sort((a, b) => a.day.localeCompare(b.day)));
+    return {
+      useUTC: true,
+      grid: { left: 44, right: 12, top: 4, bottom: 24 },
+      tooltip: { ...tooltip(t, () => []), enterable: touch, extraCssText: TIP_STYLE },
+      xAxis: { ...timeAxis(t, first, last, narrow), position: "bottom", axisLine: { onZero: false, lineStyle: { color: t.axis } } },
+      yAxis: { type: "value", inverse: true, min: open - 3.4, max: close + 2.6, show: false },
+      series: [
+        { type: "line", data: [], silent: true, markLine: { silent: true, symbol: "none", animation: false, label: { show: false }, data: [
+          ...[9, 12, 15, 18].map((h) => ({ yAxis: h, lineStyle: { type: "solid", width: 1, color: t.grid }, label: { show: true, position: "start", color: t.ink2, fontSize: 12, formatter: hour(h) } })),
+          ...visits.map(([d, from, to]) => [{ coord: [d, from], lineStyle: { type: "solid", width: narrow ? 1.5 : 3, color: t.series[2], opacity: 0.5 } }, { coord: [d, to] }]),
+          ...quoted.map((p) => [{ coord: [p.day, p.hour], lineStyle: { type: "solid", width: 1, color: t.series[0], opacity: 0.55 } }, { coord: [p.day, y(p)] }]),
+        ] } },
+        quoteLabels(t, quoted, y, first, last, narrow),
+        { type: "scatter", z: 5, symbolSize: narrow ? 5 : 7, tooltip: postTip(posts), itemStyle: { color: t.series[0], opacity: 1, borderColor: t.page, borderWidth: 1 },
+          data: posts.map((p) => ({ value: [p.day, p.hour], url: p.url })) },
+      ],
+    };
+  }));
 }

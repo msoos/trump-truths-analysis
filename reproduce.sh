@@ -12,5 +12,5 @@ jq 'map(select(.content | test("complete\\s+(and|&)\\s+total\\s+(re-)?endorsemen
 ./insights.py site/public/data/insights.json
 # Needs the internet, for the Federal Register.
 ./orders.py site/public/data/words.json site/public/data/orders.json
-# Needs the internet, for polls and page views.
+# Needs the internet, for polls, his schedule and page views.
 ./context.py 2nd-presidency-own-words.json site/public/data/context.json

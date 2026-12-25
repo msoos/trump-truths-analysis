@@ -1,12 +1,15 @@
-import { el, fmt, heatmap, make, pollChart, type Poll } from "./charts";
-import type { Post } from "./data";
+import { el, fmt, golfChart, heatmap, make, pollChart, type Poll } from "./charts";
+import { loadText, type Post } from "./data";
 
 /** His posts about his own ratings, from a hand-edited file. */
 export interface Rating { id: string; quote: string; best: boolean; figure?: number; label?: string; row?: number }
+/** Quotes to write in the golf chart, from a hand-edited file. */
+export interface GolfQuote { id: string; label: string; row: number }
 interface LookedUp { word: string; article: string; posts: number[]; views: number[]; r: number }
 
 export interface Context {
   approval: { polls: Poll[]; average: [day: string, approve: number, disapprove: number][] };
+  golf: { days: number; visits: [day: string, from: number, to: number][]; posts: string[] };
   weeks: string[];
   looked_up: LookedUp[];
   shouted: { months: string[]; words: { word: string; caps: number[]; count: number[] }[] };
@@ -22,12 +25,27 @@ export function showContext(context: Context) {
   showLookedUp(context);
 }
 
+/** What a chart needs to show a post and link to it. */
+const mark = (post: Post) => ({
+  day: new Date(post.date).toISOString().slice(0, 10), url: `https://truthsocial.com/@realDonaldTrump/${post.id}`, text: () => loadText(post),
+  head: new Date(post.created_at).toLocaleString("en-US", { timeZone: "America/New_York", dateStyle: "long", timeStyle: "short" }),
+});
+
 export function showApproval({ approval }: Context, ratings: Rating[], posts: Post[]) {
   const byId = new Map(posts.map((p) => [p.id, p]));
   el("ratings-count").textContent = `${ratings.filter((r) => r.best).length} of these ${ratings.length} posts say they are the best ever.`;
-  pollChart("polls", approval.polls, approval.average, ratings.map((r) => ({
-    ...r, day: new Date(byId.get(r.id)!.date).toISOString().slice(0, 10), url: `https://truthsocial.com/@realDonaldTrump/${r.id}`,
-  })));
+  pollChart("polls", approval.polls, approval.average, ratings.map((r) => ({ ...r, ...mark(byId.get(r.id)!), quote: r.quote.split(" […] ")[0] })));
+}
+
+export function showGolf({ golf }: Context, quotes: GolfQuote[], all: Post[]) {
+  const byId = new Map(all.map((p) => [p.id, p]));
+  const quoted = new Map(quotes.map((q) => [q.id, q]));
+  el("golf-count").textContent = `He posted ${fmt(golf.posts.length)} times during these ${fmt(golf.visits.length)} visits.`;
+  const last = new Date(Math.max(...all.map((p) => p.date))).toISOString().slice(0, 10);
+  golfChart("golf-posts", golf.visits, golf.posts.map((id) => {
+    const post = byId.get(id)!, q = quoted.get(id);
+    return { ...mark(post), hour: post.minute / 60, label: q?.label, row: q?.row, quote: q?.label.slice(1, -1) };
+  }), "2025-01-20", last);
 }
 
 function showShouted({ shouted: { months, words } }: Context) {

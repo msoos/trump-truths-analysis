@@ -78,7 +78,7 @@ They work from the text only, so a few mistakes remain.
 ```
 `orders.py` downloads executive orders and proclamations from the Federal Register, without ceremonial ones. An order is about a word
 if it is in the title or used 3 or more times; for tariffs, wording such as "rate of duty" counts too.
-`context.py` downloads approval polls (VoteHub) and Wikipedia page views.
+`context.py` downloads approval polls (VoteHub), his schedule (Factba.se) and Wikipedia page views.
 Word counts and lengths ignore links; word counts also ignore @handles.
 Hours, weekdays and months are in Washington time.
 When a post is shown, its likes are compared with the median post of the same month, because typical counts vary about fivefold between months.

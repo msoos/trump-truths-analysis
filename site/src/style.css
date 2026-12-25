@@ -133,7 +133,7 @@ a { color: inherit; }
 #clear { padding: 4px 0; border: 0; background: none; color: var(--ink-2); font-size: 14px; text-decoration: underline; }
 .post { margin: 16px 0 0; font-size: 14px; overflow-wrap: anywhere; }
 .post p { margin: 0 0 4px; }
-:is(.post, .dot-tip) mark { background: none; color: inherit; font-weight: 700; text-decoration: underline 2px var(--accent); text-underline-offset: 3px; }
+:is(.post, .dot-tip, .post-tip) mark { background: none; color: inherit; font-weight: 700; text-decoration: underline 2px var(--accent); text-underline-offset: 3px; }
 .months { margin: 8px 0 0; font-size: 14px; }
 .months div { display: flex; gap: 12px; padding: 3px 0; }
 .months dt { flex: 0 0 72px; color: var(--ink-2); }
@@ -171,6 +171,10 @@ footer p { margin: 0 0 8px; }
   .trend-card .sub { font-size: 12px; }
 }
 .polls { height: 440px; }
+.golf { height: 440px; }
+.post-tip { width: 316px; max-width: 100%; }
+.post-tip p { margin: 4px 0; }
+.post-tip .sub { font-size: 13px; }
 .shouted { height: 584px; }
 .looked-up { position: relative; margin-top: 12px; font-size: 14px; }
 .mirror-row { display: grid; grid-template-columns: 78px minmax(0, 1fr) 40px; gap: 10px; align-items: center; }

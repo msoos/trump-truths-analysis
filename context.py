@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
-"""His approval and words in capitals, and his posts next to Wikipedia views. Usage: ./context.py 2nd-presidency-own-words.json site/public/data/context.json"""
-import json, sys, time, urllib.error, urllib.request
+"""His approval, golf and words in capitals, and his posts next to Wikipedia views. Usage: ./context.py 2nd-presidency-own-words.json site/public/data/context.json"""
+import json, re, sys, time, urllib.error, urllib.request
 from collections import Counter, defaultdict
 from datetime import date, datetime, timedelta
 from pathlib import Path
@@ -21,6 +21,7 @@ SLOGAN = "make america great again".split()
 SHOUTED = 10
 PICKED = "dead truth scam filibuster terminate hottest loser hoax crazy rigged".split()
 WINDOW = 14
+LONGEST = 8  # hours at the golf club; longer ones are overnight stays or events
 DAY = timedelta(days=1)
 
 
@@ -84,6 +85,30 @@ def approval(last):
     return {"polls": [[str(p[0]), *p[1:]] for p in found], "average": average}
 
 
+def golf(truths, local):
+    """Visits to a golf club with a known arrival and departure in Washington time, and the posts in between."""
+    events = defaultdict(list)
+    for e in fetch("https://media-cdn.factba.se/rss/json/trump/calendar-full.json", "calendar"):
+        if str(START) <= e["date"] <= str(max(local).date()):
+            events[e["date"]].append(e)
+    clock = lambda s: int(s[:2]) + int(s[3:5]) / 60
+    days, visits = 0, {}
+    for d in sorted(events):
+        summary = [e.get("day_summary") or {} for e in events[d]]
+        if not any(s.get("golf") for s in summary):
+            continue
+        days += 1
+        timed = sorted((e for e in events[d] if e["time"] and not e["details"].startswith("TBD")), key=lambda e: e["time"])
+        arrived = [clock(e["time"]) for e in timed if re.search(r"arrive.*(golf|Doral)", e["details"], re.I)]
+        left = [clock(e["time"]) for e in timed if arrived and clock(e["time"]) > arrived[0]
+                and re.search(r"departs (his golf|Trump (National|International) (Golf|Doral))", e["details"], re.I)]
+        if left and left[0] - arrived[0] <= LONGEST and not any(s.get("international") for s in summary):
+            visits[d] = (round(arrived[0], 2), round(left[0], 2))
+    posts = [t["id"] for t, l in zip(truths, local) if str(l.date()) in visits
+             and visits[str(l.date())][0] <= l.hour + l.minute / 60 <= visits[str(l.date())][1]]
+    return {"days": days, "visits": [[d, *v] for d, v in visits.items()], "posts": posts}
+
+
 def shouted(tokens, month_of, months):
     """The words most often in capitals, without acronyms, filler words and his slogan, and the PICKED ones."""
     caps, count = defaultdict(Counter), defaultdict(Counter)
@@ -117,7 +142,7 @@ def main(src, dst):
         read = [round(mean(seen[w].get(k + n * DAY, 0) for n in range(7))) for k in weeks]
         looked_up.append({"word": w, "article": ARTICLES[w], "posts": posts, "views": read, "r": round(correlation(posts, read, method="ranked"), 2)})
     looked_up.sort(key=lambda t: -t["r"])
-    out = {"approval": approval(last), "shouted": shouted(tokens, [f"{d:%Y-%m}" for d in local], months),
+    out = {"approval": approval(last), "golf": golf(truths, local), "shouted": shouted(tokens, [f"{d:%Y-%m}" for d in local], months),
            "weeks": [str(w) for w in weeks], "looked_up": looked_up}
     json.dump(out, open(dst, "w"), separators=(",", ":"))
 

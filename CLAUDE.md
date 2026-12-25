@@ -43,7 +43,7 @@ and, when a post is shown, the texts of its month (Washington time, same order) 
 
 `orders.json`: `orders` (date signed, title, `proclamation`, `url`) and `about` (lowercase word or phrase to indexes into `orders`). Texts are cached in `.orders-cache/`.
 
-`context.json`: `approval` (`polls` and their 14-day `average`), `shouted` (words in ALL CAPS by month: the 10 most frequent and `PICKED`),
+`context.json`: `approval` (`polls` and their 14-day `average`), `golf` (`days` with golf, `visits` to a club with known times, ids of the `posts` in between), `shouted` (words in ALL CAPS by month: the 10 most frequent and `PICKED`),
 `looked_up` (his posts and Wikipedia views for each of `weeks`, `r` is their rank correlation).
 Downloads are cached in `.context-cache/`.
 
@@ -51,6 +51,8 @@ Downloads are cached in `.context-cache/`.
 `due` (day he named), `end` (day the tariff began), `orders` (`url` as in `orders.json`, `quote` from its text), `source` (another link).
 
 `ratings.json`: edited by hand, not generated. His posts that praise his own ratings: `id`, `quote`, `best` (says they are the best ever), `figure` (approval he names; not those among Republicans only), `label` (quote written in the chart, on line `row` from 0 to 2).
+
+`golf.json`: edited by hand, not generated. Quotes written in the golf chart: `id`, `label`, `row` (1 to 3 above the chart, -1 and -2 below).
 
 `people.json`: edited by hand, not generated. People he names: `label` (short name), `quote` (his words), and the ids of the posts naming them in `kind`, `neutral`, `harsh`.
 
