@@ -6,9 +6,9 @@ import { threatPlot } from "./threats";
 
 const TOP: Record<string, number> = { words: 40, phrases: 20 };
 const INTERESTING = ["iran", "biden", "tariffs", "russia", "china", "crime", "dumocrats", "ukraine", "israel", "obama", "venezuela", "putin", "epstein", "elon", "zelenskyy",
-  "canada", "oil", "nuclear", "border", "maga", "hoax", "inflation", "ballroom", "nato", "golf", "harvard", "ai", "powell", "hamas", "greenland"];
+  "canada", "oil", "nuclear", "border", "maga", "hoax", "inflation", "ballroom", "nato", "golf", "harvard", "ai", "powell", "hamas", "greenland", "war", "peace"];
 const MAX_COMPARED = 4;
-const START = ["iran", "tariffs"];
+const START = ["war", "peace"];
 const DAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
 const HOURS = Array.from({ length: 24 }, (_, h) => `${h % 12 || 12} ${h < 12 ? "am" : "pm"}`);
 
