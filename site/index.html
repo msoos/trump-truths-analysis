@@ -73,24 +73,18 @@
       </div>
     </section>
 
-    <section id="lookup-section" aria-labelledby="lookup">
-      <h2 id="lookup"><a href="#lookup">Do people look up what he posts about?</a></h2>
-      <p class="sub">Week by week, from the topics where the two move together most to those where they don’t. Each side is scaled to its own peak, on a square-root scale. The number is their rank correlation: 1 is in step, 0 is unrelated.</p>
-      <p class="sub"><span class="key"><i style="background: var(--accent)"></i>his posts, up</span> <span class="key"><i style="background: var(--selected)"></i>views of the Wikipedia article, down</span></p>
-      <div id="looked-up" class="looked-up"></div>
+    <section id="approval-section" aria-labelledby="approval">
+      <h2 id="approval"><a href="#approval">His approval rating, and what he says about it</a></h2>
+      <p class="sub">Gray dots are polls, and the line is their average over 14 days, with each pollster counted once. <span class="key"><i style="background: var(--accent)"></i>Red dots</span> are his posts that praise his ratings: at the figure he names, or on the line if he names none. <span id="ratings-count"></span></p>
+      <div id="polls" class="chart polls"></div>
     </section>
 
-    <section id="caps-section" aria-labelledby="caps">
-      <h2 id="caps"><a href="#caps">Words he puts in ALL CAPS</a></h2>
-      <p class="sub">How often he wrote each word in capitals, by month: the ten most frequent, and ten picked by hand. Acronyms, filler words and “MAKE AMERICA GREAT AGAIN” are left out. The gray bars are totals.</p>
-      <div id="shouted" class="chart shouted"></div>
-    </section>
-
-    <section aria-labelledby="likes">
-      <h2 id="likes"><a href="#likes">Length and likes</a></h2>
-      <p class="sub">The same posts: further right is longer, higher up has more likes. <span id="reaction-sub"></span></p>
-      <p id="reaction-legend" class="sub legend"></p>
-      <div id="reaction" class="dots reaction"></div>
+    <section id="golf-section" aria-labelledby="golf">
+      <h2 id="golf"><a href="#golf">What he posts from the golf club</a></h2>
+      <p class="sub"><span class="key"><i style="background: var(--came)"></i>Green bars</span> run from his arrival at one of his golf clubs to his departure, Washington time. <span class="key"><i style="background: var(--accent)"></i>Red dots</span> are what he posted in between. <span id="golf-count"></span></p>
+      <div id="golf-posts" class="chart golf"></div>
+      <p class="sub">On September 12, 2026, hours before he arrived at his golf resort in Ireland, he wrote: <a href="https://truthsocial.com/@realDonaldTrump/117257273512193853" target="_blank" rel="noopener">“Too bad I have very little time to play!!!”</a></p>
+      <p class="sub">Visits without both times, overnight stays and trips abroad are left out. The schedule doesn’t say when he was playing, and staff may have posted for him.</p>
     </section>
 
     <section id="threats-section" aria-labelledby="tariffs">
@@ -106,18 +100,19 @@
       <p class="sub">Judged from the orders and news reports. Rates agreed in trade deals are left out.</p>
     </section>
 
+    <section id="lookup-section" aria-labelledby="lookup">
+      <h2 id="lookup"><a href="#lookup">Do people look up what he posts about?</a></h2>
+      <p class="sub">Week by week, from the topics where the two move together most to those where they don’t. Each side is scaled to its own peak, on a square-root scale. The number is their rank correlation: 1 is in step, 0 is unrelated.</p>
+      <p class="sub"><span class="key"><i style="background: var(--accent)"></i>his posts, up</span> <span class="key"><i style="background: var(--selected)"></i>views of the Wikipedia article, down</span></p>
+      <div id="looked-up" class="looked-up"></div>
+    </section>
+
     <section id="people-section" aria-labelledby="friends">
       <h2 id="friends"><a href="#friends">Friends and foes</a></h2>
       <p class="sub">Each dot is a post that names the person, from those he is kindest to down to those he is harshest to.</p>
       <p class="sub"><span class="key"><i style="background: var(--came)"></i>friendly</span> <span class="key"><i style="background: var(--never)"></i>harsh</span> <span class="key"><i style="background: var(--axis)"></i>neither</span></p>
       <div id="people" class="dots"></div>
       <p class="sub">The tone was judged by reading each post. Endorsement posts are left out, so there is less praise than he gave.</p>
-    </section>
-
-    <section id="approval-section" aria-labelledby="approval">
-      <h2 id="approval"><a href="#approval">His approval rating, and what he says about it</a></h2>
-      <p class="sub">Gray dots are polls, and the line is their average over 14 days, with each pollster counted once. <span class="key"><i style="background: var(--accent)"></i>Red dots</span> are his posts that praise his ratings: at the figure he names, or on the line if he names none. <span id="ratings-count"></span></p>
-      <div id="polls" class="chart polls"></div>
     </section>
 
     <section aria-labelledby="hours">
@@ -130,12 +125,17 @@
       </div>
     </section>
 
-    <section id="golf-section" aria-labelledby="golf">
-      <h2 id="golf"><a href="#golf">What he posts from the golf club</a></h2>
-      <p class="sub"><span class="key"><i style="background: var(--came)"></i>Green bars</span> run from his arrival at one of his golf clubs to his departure, Washington time. <span class="key"><i style="background: var(--accent)"></i>Red dots</span> are what he posted in between. <span id="golf-count"></span></p>
-      <div id="golf-posts" class="chart golf"></div>
-      <p class="sub">On September 12, 2026, hours before he arrived at his golf resort in Ireland, he wrote: <a href="https://truthsocial.com/@realDonaldTrump/117257273512193853" target="_blank" rel="noopener">“Too bad I have very little time to play!!!”</a></p>
-      <p class="sub">Visits without both times, overnight stays and trips abroad are left out. The schedule doesn’t say when he was playing, and staff may have posted for him.</p>
+    <section aria-labelledby="likes">
+      <h2 id="likes"><a href="#likes">Length and likes</a></h2>
+      <p class="sub">Each dot is a post: further right is longer, higher up has more likes. <span id="reaction-sub"></span></p>
+      <p id="reaction-legend" class="sub legend"></p>
+      <div id="reaction" class="dots reaction"></div>
+    </section>
+
+    <section id="caps-section" aria-labelledby="caps">
+      <h2 id="caps"><a href="#caps">Words he puts in ALL CAPS</a></h2>
+      <p class="sub">How often he wrote each word in capitals, by month: the ten most frequent, and ten picked by hand. Acronyms, filler words and “MAKE AMERICA GREAT AGAIN” are left out. The gray bars are totals.</p>
+      <div id="shouted" class="chart shouted"></div>
     </section>
 
     <section class="card about" aria-label="Data source">
