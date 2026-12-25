@@ -50,6 +50,8 @@ Downloads are cached in `.context-cache/`.
 `threats.json`: edited by hand, not generated. Tariffs he threatened in a post: `posts` (ids), `label`, `result` (what happened, in a few words), `outcome` (`came`, also if late; `partly`: lower or for fewer goods; `no`; `open`: not due yet), `note`,
 `due` (day he named), `end` (day the tariff began), `orders` (`url` as in `orders.json`, `quote` from its text), `source` (another link).
 
+`ratings.json`: edited by hand, not generated. His posts that praise his own ratings: `id`, `quote`, `best` (says they are the best ever), `figure` (approval he names; not those among Republicans only), `label` (quote written in the chart, on line `row` from 0 to 2).
+
 `people.json`: edited by hand, not generated. People he names: `label` (short name), `quote` (his words), and the ids of the posts naming them in `kind`, `neutral`, `harsh`.
 
 URL parameter: `terms` (comma-separated, up to 4).

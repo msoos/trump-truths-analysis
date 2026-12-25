@@ -1,5 +1,5 @@
 import { el, fmt, heatmap, lines, make, sparkline } from "./charts";
-import { showContext, type Context } from "./context";
+import { showApproval, showContext, type Context, type Rating } from "./context";
 import { hasText, load, loadPosts, loadText, type Insights, type Orders, type Person, type Post, type Stats, type Term, type Threat, type Words } from "./data";
 import { DAY, dotPlot, monthTicks } from "./dots";
 import { threatPlot } from "./threats";
@@ -419,7 +419,9 @@ try {
   showTiming(stats);
   Promise.all([load<Person[]>("people"), posts]).then(([p, all]) => showPeople(p, all, words.months[0]), () => { el("people-section").hidden = true; });
   Promise.all([load<Threat[]>("threats"), posts, orders]).then(([t, all, o]) => showThreats(t, all, o, words.months[0]), () => { el("threats-section").hidden = true; });
-  load<Context>("context").then(showContext).catch(() => { for (const id of ["lookup", "caps", "approval"]) el(`${id}-section`).hidden = true; });
+  const context = load<Context>("context");
+  context.then(showContext).catch(() => { for (const id of ["lookup", "caps"]) el(`${id}-section`).hidden = true; });
+  Promise.all([context, load<Rating[]>("ratings"), posts]).then(([c, r, all]) => showApproval(c, r, all)).catch(() => { el("approval-section").hidden = true; });
 } catch (e) {
   console.error(e);
   el("error").textContent = "The data could not be loaded. The site has to be opened through a web server, not as a local file.";

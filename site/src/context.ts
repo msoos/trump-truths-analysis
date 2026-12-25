@@ -1,5 +1,8 @@
 import { el, fmt, heatmap, make, pollChart, type Poll } from "./charts";
+import type { Post } from "./data";
 
+/** His posts about his own ratings, from a hand-edited file. */
+export interface Rating { id: string; quote: string; best: boolean; figure?: number; label?: string; row?: number }
 interface LookedUp { word: string; article: string; posts: number[]; views: number[]; r: number }
 
 export interface Context {
@@ -15,9 +18,16 @@ const day = (iso: string, options: Intl.DateTimeFormatOptions) => new Date(`${is
 const weekOf = (iso: string) => `Week of ${day(iso, { day: "numeric", month: "long", year: "numeric" })}`;
 
 export function showContext(context: Context) {
-  pollChart("polls", context.approval.polls, context.approval.average);
   showShouted(context);
   showLookedUp(context);
+}
+
+export function showApproval({ approval }: Context, ratings: Rating[], posts: Post[]) {
+  const byId = new Map(posts.map((p) => [p.id, p]));
+  el("ratings-count").textContent = `${ratings.filter((r) => r.best).length} of these ${ratings.length} posts say they are the best ever.`;
+  pollChart("polls", approval.polls, approval.average, ratings.map((r) => ({
+    ...r, day: new Date(byId.get(r.id)!.date).toISOString().slice(0, 10), url: `https://truthsocial.com/@realDonaldTrump/${r.id}`,
+  })));
 }
 
 function showShouted({ shouted: { months, words } }: Context) {

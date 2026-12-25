@@ -170,7 +170,7 @@ footer p { margin: 0 0 8px; }
   .picked { min-height: 34px; margin-bottom: 0; }
   .trend-card .sub { font-size: 12px; }
 }
-.polls { height: 380px; }
+.polls { height: 440px; }
 .shouted { height: 584px; }
 .looked-up { position: relative; margin-top: 12px; font-size: 14px; }
 .mirror-row { display: grid; grid-template-columns: 78px minmax(0, 1fr) 40px; gap: 10px; align-items: center; }

@@ -1,11 +1,11 @@
 import * as echarts from "echarts/core";
 import { BarChart, HeatmapChart, LineChart, ScatterChart } from "echarts/charts";
-import { AriaComponent, GridComponent, TooltipComponent, VisualMapComponent } from "echarts/components";
+import { AriaComponent, GridComponent, MarkLineComponent, TooltipComponent, VisualMapComponent } from "echarts/components";
 import { LabelLayout } from "echarts/features";
 import { SVGRenderer } from "echarts/renderers";
 import type { EChartsCoreOption } from "echarts/core";
 
-echarts.use([BarChart, HeatmapChart, LineChart, ScatterChart, AriaComponent, GridComponent, TooltipComponent, VisualMapComponent, LabelLayout, SVGRenderer]);
+echarts.use([BarChart, HeatmapChart, LineChart, ScatterChart, AriaComponent, GridComponent, MarkLineComponent, TooltipComponent, VisualMapComponent, LabelLayout, SVGRenderer]);
 
 export const fmt = (n: number, digits = 0) =>
   n.toLocaleString("en-US", { minimumFractionDigits: digits, maximumFractionDigits: digits });
@@ -192,24 +192,47 @@ export function sparkline(values: number[], peak: number): SVGSVGElement {
 }
 
 export type Poll = [day: string, approve: number, disapprove: number, pollster: string];
+/** `figure` is the approval he names in the post, `label` is written below the polls, on line `row`. */
+export interface Claim { day: string; quote: string; figure?: number; label?: string; row?: number; url: string }
 
-export function pollChart(id: string, polls: Poll[], average: [day: string, approve: number, disapprove: number][]) {
-  const names = ["Approve", "Disapprove"];
+/** What he says about his ratings, on the scale of the polls. */
+export function pollChart(id: string, polls: Poll[], average: [day: string, approve: number, disapprove: number][], claims: Claim[]) {
   const date = (d: string) => new Date(d).toLocaleDateString("en-US", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
-  draw(id, (t) => {
-    const colors = [t.series[2], t.series[0]];
+  const byDay = new Map(average.map((a) => [a[0], a[1]]));
+  const last = average[average.length - 1];
+  const real = (c: Claim) => byDay.get(c.day) ?? last[1];
+  const labeled = claims.filter((c) => c.label), named = claims.filter((c) => c.figure);
+  const chart = draw(id, (t) => {
+    const narrow = el(id).clientWidth < 700;
+    const quoted = el(id).clientWidth < 1000 ? [labeled[0], labeled[labeled.length - 1]] : labeled;
+    const depth = (c: Claim) => 27.5 - 3 * c.row!;
+    const line = (from: [string, number], to: [string, number]) => [{ coord: from }, { coord: to }];
     return {
       useUTC: true,
-      grid: { left: 36, right: 104, top: 12, bottom: 24 },
-      tooltip: tooltip(t, (i) => [[`${fmt(polls[i][1])}% approve, ${fmt(polls[i][2])}% disapprove`, `${polls[i][3]}, ${date(polls[i][0])}`]]),
-      xAxis: { type: "time", min: average[0][0], max: average[average.length - 1][0], splitNumber: el(id).clientWidth < 700 ? 3 : 8, axisLine: { lineStyle: { color: t.axis } }, axisTick: { show: false },
+      grid: { left: 36, right: narrow ? 62 : 104, top: 12, bottom: 24 },
+      tooltip: { ...tooltip(t, (i) => [[`${fmt(polls[i][1])}% approve, ${fmt(polls[i][2])}% disapprove`, `${polls[i][3]}, ${date(polls[i][0])}`]]), extraCssText: "max-width: 320px; white-space: normal;" },
+      xAxis: { type: "time", min: average[0][0], max: last[0], splitNumber: narrow ? 3 : 8, axisLine: { lineStyle: { color: t.axis } }, axisTick: { show: false },
         axisLabel: { color: t.ink2, fontSize: 12, hideOverlap: true, formatter: { year: "{MMM} {yyyy}", month: "{MMM}" } } },
-      yAxis: { ...valueAxis(t), scale: true, axisLabel: { color: t.ink2, fontSize: 12, formatter: "{value}%" } },
-      series: names.flatMap((name, k) => [
-        { type: "scatter", data: polls.map((p) => [p[0], p[k + 1]]), symbolSize: 5, itemStyle: { color: colors[k], opacity: 0.25 } },
-        { type: "line", data: average.map((a) => [a[0], a[k + 1]]), showSymbol: false, silent: true, tooltip: { show: false }, color: colors[k], lineStyle: { width: 2.5 },
-          endLabel: { show: true, color: t.ink, fontSize: 12, formatter: `${name} ${fmt(average[average.length - 1][k === 0 ? 1 : 2])}%` } },
-      ]),
+      yAxis: { ...valueAxis(t), min: 20, max: 70, interval: 10, axisLabel: { color: t.ink2, fontSize: 12, formatter: "{value}%" } },
+      series: [
+        { type: "scatter", data: polls.map((p) => [p[0], p[1]]), symbolSize: 4, itemStyle: { color: t.ink2, opacity: 0.25 } },
+        { type: "line", data: average.map((a) => [a[0], a[1]]), showSymbol: false, silent: true, tooltip: { show: false }, color: t.ink, lineStyle: { width: 2 },
+          endLabel: { show: true, color: t.ink, fontSize: 12, formatter: `${narrow ? "Polls" : "Average poll"} ${fmt(last[1])}%` },
+          markLine: { silent: true, symbol: "none", label: { show: false }, lineStyle: { type: "solid", width: 1, color: t.series[0], opacity: 0.55 }, data: [
+            ...named.map((c) => line([c.day, real(c)], [c.day, c.figure!])),
+            ...quoted.map((c) => line([c.day, real(c)], [c.day, depth(c)])),
+          ] } },
+        { type: "scatter", silent: true, tooltip: { show: false }, symbolSize: 0, itemStyle: { opacity: 1 }, data: quoted.map((c, i) => ({
+          value: [c.day, depth(c)],
+          label: { show: true, position: i === quoted.length - 1 ? "left" : "right", distance: 4, color: t.series[0], fontSize: narrow ? 11 : 12, formatter: `${c.label} {at|at ${fmt(real(c))}%}`, rich: { at: { color: t.ink, fontSize: narrow ? 11 : 12 } } },
+        })) },
+        { type: "scatter", name: "claims", z: 5, data: claims.map((c) => ({
+          value: [c.day, c.figure ?? real(c)], symbolSize: c.figure ? 10 : 7,
+          label: { show: Boolean(c.figure), position: "top", color: t.series[0], fontWeight: 600, fontSize: 12, formatter: `${c.figure}%` },
+        })), itemStyle: { color: t.series[0], opacity: 1, borderColor: t.page, borderWidth: 1 },
+          tooltip: { formatter: tooltip(t, (i) => [[`“${claims[i].quote}”`, `${date(claims[i].day)}. The average poll said ${fmt(real(claims[i]))}%. Click to read the post.`]]).formatter } },
+      ],
     };
   });
+  chart.on("click", { seriesName: "claims" }, (p) => { window.open(claims[p.dataIndex].url, "_blank", "noopener"); });
 }
