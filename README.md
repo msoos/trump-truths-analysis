@@ -74,11 +74,11 @@ They work from the text only, so a few mistakes remain.
 ./stats.py 2nd-presidency-own-words.json site/public/data/stats.json
 ./insights.py site/public/data/insights.json
 ./orders.py site/public/data/words.json site/public/data/orders.json
-./context.py 2nd-presidency-own-words.json site/public/data/context.json site/public/data/demo.json
+./context.py 2nd-presidency-own-words.json site/public/data/context.json
 ```
 `orders.py` downloads executive orders and proclamations from the Federal Register, without ceremonial ones. An order is about a word
 if it is in the title or used 3 or more times; for tariffs, wording such as "rate of duty" counts too.
-`context.py` downloads Fox News captions (Internet Archive), approval polls (VoteHub) and Wikipedia page views. The Fox News part is for `demo.html`.
+`context.py` downloads approval polls (VoteHub) and Wikipedia page views.
 Word counts and lengths ignore links; word counts also ignore @handles.
 Hours, weekdays and months are in Washington time.
 When a post is shown, its likes are compared with the median post of the same month, because typical counts vary about fivefold between months.

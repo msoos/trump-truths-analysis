@@ -45,9 +45,7 @@ and, when a post is shown, the texts of its month (Washington time, same order) 
 
 `context.json`: `approval` (`polls` and their 14-day `average`), `shouted` (words in ALL CAPS by month: the 10 most frequent and `PICKED`),
 `looked_up` (his posts and Wikipedia views for each of `weeks`, `r` is their rank correlation).
-
-`demo.json`: for `demo.html`. `topics` (12 words by week: his posts and the share of Fox News shows with the word), `fox_lag` and `all`: hours around his posts, `grudges` (uses per 10,000 words by month).
-Downloads are cached in `.context-cache/`. The caption search returns each show once, so Fox News is counted in shows, not mentions.
+Downloads are cached in `.context-cache/`.
 
 `threats.json`: edited by hand, not generated. Tariffs he threatened in a post: `posts` (ids), `label`, `result` (what happened, in a few words), `outcome` (`came`, also if late; `partly`: lower or for fewer goods; `no`; `open`: not due yet), `note`,
 `due` (day he named), `end` (day the tariff began), `orders` (`url` as in `orders.json`, `quote` from its text), `source` (another link).

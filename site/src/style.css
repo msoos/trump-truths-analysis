@@ -170,9 +170,7 @@ footer p { margin: 0 0 8px; }
   .picked { min-height: 34px; margin-bottom: 0; }
   .trend-card .sub { font-size: 12px; }
 }
-.chart.short { height: 170px; }
 .polls { height: 380px; }
-.grudges { height: 220px; }
 .shouted { height: 584px; }
 .looked-up { position: relative; margin-top: 12px; font-size: 14px; }
 .mirror-row { display: grid; grid-template-columns: 78px minmax(0, 1fr) 40px; gap: 10px; align-items: center; }
@@ -185,4 +183,3 @@ footer p { margin: 0 0 8px; }
 .mirror .down { fill: var(--selected); }
 .mirror-axis { position: relative; height: 22px; color: var(--ink-2); font-size: 12px; }
 .mirror-axis span { position: absolute; white-space: nowrap; }
-select { font: inherit; padding: 5px 8px; color: var(--ink); background: var(--surface); border: 1px solid var(--axis); border-radius: 6px; }

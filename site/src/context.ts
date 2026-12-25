@@ -10,9 +10,9 @@ export interface Context {
 }
 
 const NAMES: Record<string, string> = { nato: "NATO" };
-export const name = (w: string) => NAMES[w] ?? w[0].toUpperCase() + w.slice(1);
-export const day = (iso: string, options: Intl.DateTimeFormatOptions) => new Date(`${iso}T00:00:00Z`).toLocaleDateString("en-US", { timeZone: "UTC", ...options });
-export const weekOf = (iso: string) => `Week of ${day(iso, { day: "numeric", month: "long", year: "numeric" })}`;
+const name = (w: string) => NAMES[w] ?? w[0].toUpperCase() + w.slice(1);
+const day = (iso: string, options: Intl.DateTimeFormatOptions) => new Date(`${iso}T00:00:00Z`).toLocaleDateString("en-US", { timeZone: "UTC", ...options });
+const weekOf = (iso: string) => `Week of ${day(iso, { day: "numeric", month: "long", year: "numeric" })}`;
 
 export function showContext(context: Context) {
   pollChart("polls", context.approval.polls, context.approval.average);
